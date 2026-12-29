@@ -14,6 +14,7 @@ export const initialState = {
   simulationAccepted: false,
   briefEdits: {}, // { sectionId: "user's text" }
   checked: {}, // { deliverableId: true }
+  answerDrafts: {}, // { questionId: "typed but not saved" }
   selectedNodeId: null,
   isSample: false,
 };
@@ -92,6 +93,7 @@ function deleteItem(state, id) {
       ? { ...simulation, edges: (simulation.edges ?? []).filter(notLinked) }
       : simulation,
     selectedNodeId: state.selectedNodeId === id ? null : state.selectedNodeId,
+    answerDrafts: without(state.answerDrafts, id),
   };
 }
 
@@ -111,6 +113,7 @@ function setAnswer(state, id, text) {
       simulationAccepted && simulation?.items
         ? { ...simulation, items: updateById(simulation.items, id, { answer }) }
         : simulation,
+    answerDrafts: without(state.answerDrafts, id),
   };
 }
 
@@ -121,6 +124,7 @@ export function hasUserEdits(state) {
   if (state.simulationAccepted) return true;
   if (Object.keys(state.briefEdits ?? {}).length > 0) return true;
   if (Object.values(state.checked ?? {}).some(Boolean)) return true;
+  if (Object.values(state.answerDrafts).some((draft) => draft.trim())) return true;
   return false;
 }
 
@@ -162,6 +166,10 @@ export function reducer(state, action) {
 
     case "SET_ANSWER":
       return setAnswer(state, action.id, action.answer);
+
+    case "DRAFT_ANSWER":
+      if (!action.id) return state;
+      return { ...state, answerDrafts: { ...state.answerDrafts, [action.id]: action.text ?? "" } };
 
     case "SELECT_NODE":
       return { ...state, selectedNodeId: action.id ?? null };
@@ -222,6 +230,7 @@ function loadState() {
       simulationAccepted: Boolean(saved.simulationAccepted),
       briefEdits: saved.briefEdits && typeof saved.briefEdits === "object" ? saved.briefEdits : {},
       checked: saved.checked && typeof saved.checked === "object" ? saved.checked : {},
+      answerDrafts: saved.answerDrafts && typeof saved.answerDrafts === "object" ? saved.answerDrafts : {},
       selectedNodeId: typeof saved.selectedNodeId === "string" ? saved.selectedNodeId : null,
       isSample: Boolean(saved.isSample),
     };

@@ -29,9 +29,9 @@ export default function ImpactGraph({ nodes, edges, selectedId, affected, upstre
         sourcePosition: "right",
         targetPosition: "left",
         style: {
-          width: W, color: "#1f1b2e", background: "#fff",
+          width: W, color: "#0f172a", background: "#fff", borderRadius: 6,
           opacity: selectedId && !lit ? 0.35 : 1,
-          border: n.id === selectedId ? "3px solid #4b2a85" : upstream.has(n.id) ? "2px solid #c9b8e8" : "1px solid #888",
+          border: n.id === selectedId ? "3px solid #0f766e" : upstream.has(n.id) ? "2px solid #5eada5" : "1px solid #94a3b8",
         },
       };
     }));
@@ -41,16 +41,18 @@ export default function ImpactGraph({ nodes, edges, selectedId, affected, upstre
     const blocked = activeBlocks.has(e.id);
     return {
       id: e.id, source: e.source, target: e.target,
-      label: blocked ? "⛔ blocks" : e.relationship === "conflicts_with" ? "Conflicts" : undefined,
+      label: blocked ? "⊘ Blocks" : e.relationship === "conflicts_with" ? "Conflicts" : undefined,
+      labelStyle: blocked ? { fill: "#991b1b", fontWeight: 600 } : undefined,
       markerEnd: { type: MarkerType.ArrowClosed },
       style: { stroke: blocked ? "#c62828" : "#777", strokeDasharray: e.origin === "rule" ? undefined : "6 4" },
     };
   });
 
   return (
-    <div className="h-[480px] rounded border">
+    <div className="panel h-[480px] overflow-hidden">
       <ReactFlow nodes={flowNodes} edges={flowEdges} onNodesChange={onNodesChange} fitView
-        onNodeClick={(_, n) => onSelect(n.id)} onPaneClick={() => onSelect(null)}>
+        onNodeClick={(_, n) => onSelect(n.id)} onPaneClick={() => onSelect(null)}
+        style={{ colorScheme: "light" }} /* the app has no dark mode; without this the graph follows the computer's */>
         <Controls />
       </ReactFlow>
     </div>

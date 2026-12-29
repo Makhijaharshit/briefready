@@ -52,7 +52,7 @@ export default function InspectorPanel({ state, dispatch }) {
   return (
     <aside
       aria-label="Selected item details"
-      className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm"
+      className="panel p-4"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="break-words text-base font-semibold text-slate-900">
@@ -62,7 +62,7 @@ export default function InspectorPanel({ state, dispatch }) {
           type="button"
           onClick={() => dispatch({ type: "SELECT_NODE", id: null })}
           aria-label="Close inspector"
-          className="cursor-pointer rounded px-2 py-0.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          className="btn-quiet -mt-1.5 -mr-2"
         >
           Close
         </button>
@@ -75,38 +75,35 @@ export default function InspectorPanel({ state, dispatch }) {
             {!(item.status === "proposed" && item.origin === "simulation") && (
               <OriginBadge origin={item.origin} />
             )}
+            <TagPill>{item.kind[0].toUpperCase() + item.kind.slice(1)}</TagPill>
             {item.edited && <TagPill tone="info">Edited</TagPill>}
             {item.needsReview && <TagPill tone="warning">Needs review</TagPill>}
             {item.status === "confirmed" && !item.evidence?.quote && <NoQuoteNote />}
           </div>
-
-          <p className="text-xs uppercase tracking-wide text-slate-500">
-            Kind: {item.kind}
-          </p>
 
           {item.description && (
             <p className="break-words text-slate-700">{item.description}</p>
           )}
 
           {item.evidence?.quote && (
-            <blockquote className="break-words rounded border-l-2 border-slate-400 bg-slate-50 px-3 py-2 italic text-slate-800">
+            <blockquote className="quote">
               “{item.evidence.quote}”
             </blockquote>
           )}
 
           {item.reason && (
             <div>
-              <p className="text-xs font-medium text-slate-500">Why this matters</p>
+              <p className="font-medium text-slate-900">Why this matters</p>
               <p className="break-words text-slate-700">{item.reason}</p>
             </div>
           )}
 
           {item.question && (
-            <div className="rounded border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-500">Client question</p>
-              <p className="mt-0.5 break-words font-medium text-slate-900">{item.question.text}</p>
+            <div>
+              <p className="font-medium text-slate-900">Client question</p>
+              <p className="break-words text-slate-700">{item.question.text}</p>
               {item.question.reason && (
-                <p className="mt-1 break-words text-xs text-slate-600">{item.question.reason}</p>
+                <p className="mt-1 break-words text-slate-600">{item.question.reason}</p>
               )}
             </div>
           )}
@@ -115,7 +112,7 @@ export default function InspectorPanel({ state, dispatch }) {
             <form onSubmit={handleSaveAnswer} className="space-y-2 border-t border-slate-200 pt-3">
               <label
                 htmlFor={`inspector-answer-${item.id}`}
-                className="block text-xs font-medium text-slate-700"
+                className="block font-medium"
               >
                 Client answer
               </label>
@@ -124,13 +121,12 @@ export default function InspectorPanel({ state, dispatch }) {
                 type="text"
                 value={answerDraft}
                 onChange={(e) => setAnswerDraft(e.target.value)}
-                placeholder="Type client reply, e.g. Razorpay"
-                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
+                className="field"
               />
               <div className="flex flex-wrap gap-2">
                 <button
                   type="submit"
-                  className="cursor-pointer rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                  className="btn-primary"
                 >
                   Save answer
                 </button>
@@ -138,14 +134,14 @@ export default function InspectorPanel({ state, dispatch }) {
                   <button
                     type="button"
                     onClick={() => dispatch({ type: "SET_ANSWER", id: item.id, answer: null })}
-                    className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="btn"
                   >
                     Clear answer
                   </button>
                 )}
               </div>
               {item.answer && (
-                <p className="break-words text-xs text-emerald-800">
+                <p className="break-words text-teal-900">
                   Recorded by you: <span className="font-medium">{item.answer}</span>
                 </p>
               )}
@@ -160,8 +156,8 @@ export default function InspectorPanel({ state, dispatch }) {
           </div>
           {blockers.length > 0 && (
             <div className="rounded border border-rose-200 bg-rose-50 p-2.5">
-              <p className="text-xs font-semibold text-rose-900">Currently blocked by</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-rose-900">
+              <p className="font-semibold text-rose-900">Currently blocked by</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-rose-900">
                 {blockers.map((b) => (
                   <li key={b.id} className="break-words">{b.title}</li>
                 ))}
@@ -172,17 +168,17 @@ export default function InspectorPanel({ state, dispatch }) {
       )}
 
       {(upstreamIds.length > 0 || impact.nodeIds.length > 0) && (
-        <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-xs">
+        <div className="mt-4 space-y-2 border-t border-slate-200 pt-3 text-sm">
           {upstreamIds.length > 0 && (
             <div>
-              <p className="font-medium text-slate-600">Depends on (direct upstream)</p>
+              <p className="font-medium text-slate-900">Depends on</p>
               <ul className="mt-1 flex flex-wrap gap-1">
                 {upstreamIds.map((id) => (
                   <li key={id}>
                     <button
                       type="button"
                       onClick={() => dispatch({ type: "SELECT_NODE", id })}
-                      className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-700 hover:border-slate-400"
+                      className="btn min-h-8 py-1 text-left font-normal"
                     >
                       {labelFor(id)}
                     </button>
@@ -193,14 +189,14 @@ export default function InspectorPanel({ state, dispatch }) {
           )}
           {impact.nodeIds.length > 0 && (
             <div>
-              <p className="font-medium text-slate-600">Directly affects</p>
+              <p className="font-medium text-slate-900">Directly affects</p>
               <ul className="mt-1 flex flex-wrap gap-1">
                 {impact.nodeIds.map((id) => (
                   <li key={id}>
                     <button
                       type="button"
                       onClick={() => dispatch({ type: "SELECT_NODE", id })}
-                      className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-700 hover:border-slate-400"
+                      className="btn min-h-8 py-1 text-left font-normal"
                     >
                       {labelFor(id)}
                     </button>
