@@ -1,57 +1,19 @@
 import { useState } from "react";
 import { briefToText, buildBrief } from "../../../shared/brief.js";
-
-const BUTTON = "cursor-pointer rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100";
-
-// React calls this when the box appears, so its text is ready to copy.
-function selectAll(box) {
-  box?.focus();
-  box?.select();
-}
+import CopyButton from "../components/CopyButton.jsx";
 
 export default function BriefTab({ state, dispatch }) {
   const [editingId, setEditingId] = useState(null);
-  const [copy, setCopy] = useState(null); // { text, ok } of the last copy attempt
 
   if (!state.analysis) {
     return <p className="text-gray-600">Analyse a request first. Your brief will appear here.</p>;
   }
 
   const sections = buildBrief(state);
-  const text = briefToText(sections);
-  // Hide the copy message as soon as the brief changes.
-  const lastCopy = copy?.text === text ? copy : null;
-
-  async function copyBrief() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopy({ text, ok: true });
-    } catch {
-      setCopy({ text, ok: false });
-    }
-  }
 
   return (
     <div className="max-w-3xl">
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={copyBrief} className="cursor-pointer rounded bg-black px-4 py-2 text-white hover:bg-gray-800">
-          Copy brief
-        </button>
-        <p role="status" className="text-sm text-gray-700">
-          {lastCopy && (lastCopy.ok ? "Copied." : "Could not copy automatically. Copy the selected text below.")}
-        </p>
-      </div>
-
-      {lastCopy && !lastCopy.ok && (
-        <textarea
-          readOnly
-          ref={selectAll}
-          aria-label="Brief text to copy"
-          value={text}
-          rows={10}
-          className="mt-3 w-full rounded border border-gray-400 p-2 text-sm"
-        />
-      )}
+      <CopyButton label="Copy brief" text={briefToText(sections)} />
 
       {sections.map((section) => (
         <BriefSection
@@ -82,7 +44,7 @@ function BriefSection({ section, state, dispatch, editing, setEditing }) {
           <button
             type="button"
             aria-label={`Reset ${title} to latest`}
-            className={BUTTON}
+            className="btn"
             onClick={() => {
               dispatch({ type: "RESET_BRIEF", sectionId: id });
               setEditing(false);
@@ -91,7 +53,7 @@ function BriefSection({ section, state, dispatch, editing, setEditing }) {
             Reset to latest
           </button>
         )}
-        <button type="button" aria-label={`${editing ? "Finish editing" : "Edit"} ${title}`} className={BUTTON} onClick={() => setEditing(!editing)}>
+        <button type="button" aria-label={`${editing ? "Finish editing" : "Edit"} ${title}`} className="btn" onClick={() => setEditing(!editing)}>
           {editing ? "Done" : "Edit"}
         </button>
       </div>

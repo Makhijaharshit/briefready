@@ -1,5 +1,4 @@
-// "* as" keeps the build working while graph.js is still the step 3 placeholder.
-import * as graph from "./graph.js";
+import { getOpenBlockers, isResolved } from "./graph.js";
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
@@ -37,28 +36,32 @@ function projectText({ title, objective, summary }) {
 // Active blockers, for example "Payment gateway blocks Checkout flow".
 function blockerLines(analysis) {
   return [...analysis.items, ...analysis.deliverables].flatMap((node) =>
-    graph.getOpenBlockers(analysis, node.id).map((blocker) => `${blocker.title} blocks ${node.title}`),
+    getOpenBlockers(analysis, node.id).map((blocker) => `${blocker.title} blocks ${node.title}`),
   );
 }
 
-// Questions still waiting for an answer, most important first.
-function questionLines(items, contradictions) {
-  const open = [
-    ...items.filter((i) => i.question && !graph.isResolved(i)),
+// Simulated items count only after the user adds them to the draft.
+export const acceptedItems = ({ simulation, simulationAccepted }) => (simulationAccepted ? simulation.items : []);
+
+// Items and contradictions still waiting for an answer, most important first.
+// The Questions tab uses this too, so both always show the same list.
+export function getOpenQuestions(state) {
+  const { items, contradictions } = state.analysis;
+  return [
+    ...[...items, ...acceptedItems(state)].filter((i) => i.question && !isResolved(i)),
     ...contradictions.filter((c) => !c.answer),
-  ];
-  return open
-    .map((entry) => entry.question)
-    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
-    .map((question) => question.text);
+  ].sort((a, b) => PRIORITY_ORDER[a.question.priority] - PRIORITY_ORDER[b.question.priority]);
 }
+
+export const questionsToText = (entries) => entries.map((entry, n) => `${n + 1}. ${entry.question.text}`).join("\n");
 
 // Returns [{ id, title, text }]. Empty sections are left out.
 // A section the user edited keeps the user's text, even if it is empty.
-export function buildBrief({ analysis, simulation, simulationAccepted, briefEdits, checked }) {
+export function buildBrief(state) {
+  const { analysis, briefEdits, checked } = state;
   if (!analysis) return [];
   const { project, items, deliverables, contradictions, exclusions } = analysis;
-  const proposed = simulationAccepted ? (simulation?.items ?? []) : [];
+  const proposed = acceptedItems(state);
   const unanswered = (status) => items.filter((i) => i.status === status && !i.answer);
 
   const sections = [
@@ -76,8 +79,7 @@ export function buildBrief({ analysis, simulation, simulationAccepted, briefEdit
     ["deliverables", "Deliverables checklist",
       deliverables.map((d) => `${checked[d.id] ? "[x]" : "[ ]"} ${d.title}`).join("\n")],
     ["blockers", "Blockers", bullets(blockerLines(analysis))],
-    ["questions", "Questions for the client",
-      questionLines([...items, ...proposed], contradictions).map((text, n) => `${n + 1}. ${text}`).join("\n")],
+    ["questions", "Questions for the client", questionsToText(getOpenQuestions(state))],
     ["proposed", "Proposed additions, to be confirmed", bullets(proposed.map(proposedLine))],
     ["exclusions", "Exclusions", bullets(exclusions.map((x) => x.title))],
   ];
