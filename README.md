@@ -33,10 +33,14 @@ Keep `.env` local and out of Git. The provider receives request text during live
 | `npm test` | Run shared logic tests |
 | `npm run build` | Build the production client |
 | `npm start` | Serve the built client and API from the Node server |
-| `node scripts/run-samples.js --check` | Check sample file lengths without calling the AI |
-| `node scripts/run-samples.js` | Run the sample requests through the configured live provider and shared analysis |
+| `node scripts/run-samples.js --check` | Check sample lengths, the saved analysis schema, quotes and node references offline |
+| `node --env-file-if-exists=.env scripts/run-samples.js` | Run the sample requests through the configured live provider and shared analysis |
+| `node --env-file-if-exists=.env scripts/run-samples.js --sample A-store.txt` | Tune the prompt using one live sample |
+| `node --env-file-if-exists=.env scripts/run-samples.js --save-starter` | Replace the saved demo after one successful, validated live store analysis |
 
-The sample runner uses live API quota. Run it manually when tuning the prompt, after the provider and shared analysis integrations are ready. It reports status counts and failures without logging request text or model output.
+The sample runner uses live API quota. Run it manually when tuning the prompt, after the provider and shared analysis integrations are ready. It reports status counts and checks the sample-specific expectations in PRD section 14 without logging request text or model output. A mismatch sets a nonzero exit code for review.
+
+The saved demo remains unchanged if the live store analysis or validation fails, including when the store result misses the PRD expectations.
 
 ## Repository guide
 

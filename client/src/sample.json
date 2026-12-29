@@ -2,18 +2,18 @@
   "requestText": "We need an online store with browsing and a cart. Customers should be able to pay online. Add discounts and an admin panel to manage everything. It should look premium and work on mobile. We need it in 15 days.",
   "analysis": {
     "project": {
-      "title": "Online store",
+      "title": "Online Store",
       "type": "ecommerce",
-      "typeLabel": "Online store",
-      "objective": "Let customers browse products and buy them online.",
-      "summary": "The client wants a mobile-friendly online store with a cart, online payment, discounts and an admin panel, within 15 days."
+      "typeLabel": "E-commerce Online Store",
+      "objective": "Build a mobile-friendly online store with product browsing, a shopping cart, online payments, discounts, and an admin panel within 15 days.",
+      "summary": "The client requests an online store featuring product browsing, a cart, online payments, discounts, an admin panel to manage everything, a premium visual design, and mobile support, to be delivered in 15 days."
     },
     "items": [
       {
         "id": "item_1",
         "kind": "requirement",
         "title": "Product browsing",
-        "description": "Customers can browse products in the store.",
+        "description": "Customers can browse products in the online store.",
         "tag": "catalogue",
         "status": "confirmed",
         "evidence": {
@@ -29,8 +29,8 @@
       {
         "id": "item_2",
         "kind": "requirement",
-        "title": "Cart",
-        "description": "Customers can collect products before buying.",
+        "title": "Shopping cart",
+        "description": "Customers can add items to a cart before purchasing.",
         "tag": "cart",
         "status": "confirmed",
         "evidence": {
@@ -47,11 +47,11 @@
         "id": "item_3",
         "kind": "requirement",
         "title": "Online payment",
-        "description": "Customers can pay on the website.",
+        "description": "Customers can pay for their orders online.",
         "tag": "online_payment",
         "status": "confirmed",
         "evidence": {
-          "quote": "Customers should be able to pay online"
+          "quote": "Customers should be able to pay online."
         },
         "needsReview": false,
         "edited": false,
@@ -63,8 +63,8 @@
       {
         "id": "item_4",
         "kind": "requirement",
-        "title": "Discounts",
-        "description": "The store offers discounts of an unspecified type.",
+        "title": "Discounts and promotion rules",
+        "description": "The store should support discounts, though the specific types and rules are not defined.",
         "tag": "discounts",
         "status": "unclear",
         "evidence": {
@@ -72,11 +72,11 @@
         },
         "needsReview": false,
         "edited": false,
-        "reason": "Could mean coupon codes, automatic discounts or sale campaigns.",
+        "reason": "Discounts can mean coupon codes, product sale prices, or automatic cart rules, and each option requires different checkout and admin logic.",
         "question": {
-          "text": "Should discounts be coupon codes, automatic discounts or sale campaigns?",
+          "text": "What types of discounts do you need (such as coupon codes, automatic cart discounts, or product sale prices) and what rules should apply?",
           "priority": "medium",
-          "reason": "Each type needs different checkout and admin work."
+          "reason": "Discount types and rules affect checkout calculations, admin features, and build effort."
         },
         "answer": null,
         "origin": "ai"
@@ -85,7 +85,7 @@
         "id": "item_5",
         "kind": "requirement",
         "title": "Admin panel",
-        "description": "The store has an admin panel.",
+        "description": "Provide an admin panel for managing the store.",
         "tag": "admin_panel",
         "status": "confirmed",
         "evidence": {
@@ -101,20 +101,20 @@
       {
         "id": "item_6",
         "kind": "requirement",
-        "title": "What the admin manages",
-        "description": "The admin should control the store, but the areas are not listed.",
+        "title": "Admin management scope",
+        "description": "Clarify which store entities, workflows, and permissions the admin panel must cover.",
         "tag": "admin_panel",
         "status": "unclear",
         "evidence": {
-          "quote": "manage everything"
+          "quote": "to manage everything"
         },
         "needsReview": false,
         "edited": false,
-        "reason": "\"Everything\" could mean products only, or also orders, stock, customers and reports.",
+        "reason": "The phrase manage everything does not specify which modules are needed, such as products, inventory, orders, customers, discounts, content, or reports.",
         "question": {
-          "text": "What should the admin manage: products, stock, orders, customers, discounts, or all of these?",
+          "text": "Which specific areas and actions should the admin panel manage (for example, products, stock, orders, customers, discounts, content, or reports)?",
           "priority": "high",
-          "reason": "It decides the size of the admin panel."
+          "reason": "The number of admin modules directly drives development effort within the 15-day deadline."
         },
         "answer": null,
         "origin": "ai"
@@ -122,20 +122,20 @@
       {
         "id": "item_7",
         "kind": "requirement",
-        "title": "Premium look",
-        "description": "The design should feel premium.",
+        "title": "Premium visual design",
+        "description": "Design the storefront to look premium.",
         "tag": "design_style",
         "status": "unclear",
         "evidence": {
-          "quote": "look premium"
+          "quote": "It should look premium"
         },
         "needsReview": false,
         "edited": false,
-        "reason": "\"Premium\" means different things to different people.",
+        "reason": "Premium is subjective; without brand guidelines or reference sites, two designers could produce noticeably different layouts and styles.",
         "question": {
-          "text": "Can you share two or three websites whose look you like, and any brand guidelines?",
+          "text": "Do you have brand guidelines or 2-3 reference websites showing the premium look you want?",
           "priority": "medium",
-          "reason": "It sets the design direction."
+          "reason": "Clear visual direction prevents rework and speeds up design approval."
         },
         "answer": null,
         "origin": "ai"
@@ -144,7 +144,7 @@
         "id": "item_8",
         "kind": "requirement",
         "title": "Mobile support",
-        "description": "The store works on phones.",
+        "description": "The online store must work properly on mobile devices.",
         "tag": "mobile_support",
         "status": "confirmed",
         "evidence": {
@@ -160,12 +160,12 @@
       {
         "id": "item_9",
         "kind": "constraint",
-        "title": "15-day deadline",
-        "description": "The client wants the store within 15 days.",
+        "title": "15-day delivery deadline",
+        "description": "The store needs to be delivered within 15 days.",
         "tag": "timeline",
         "status": "confirmed",
         "evidence": {
-          "quote": "We need it in 15 days"
+          "quote": "We need it in 15 days."
         },
         "needsReview": false,
         "edited": false,
@@ -175,125 +175,162 @@
         "origin": "ai"
       },
       {
-        "id": "rule_timeline_start",
+        "id": "item_10",
         "kind": "decision",
-        "title": "Timeline start",
-        "description": "Timeline start is not specified.",
-        "tag": "timeline_start",
-        "status": "missing",
-        "evidence": null,
-        "needsReview": false,
-        "edited": false,
-        "reason": "A deadline is given but not when it starts.",
-        "question": {
-          "text": "Does the deadline count from today, or from when scope and content are approved?",
-          "priority": "high",
-          "reason": "It decides whether the deadline is realistic."
-        },
-        "answer": null,
-        "origin": "rule"
-      },
-      {
-        "id": "rule_product_content",
-        "kind": "decision",
-        "title": "Product images and descriptions",
-        "description": "Product images and descriptions is not specified.",
-        "tag": "product_content",
-        "status": "missing",
-        "evidence": null,
-        "needsReview": false,
-        "edited": false,
-        "reason": "The store cannot launch without content, and preparing it takes time.",
-        "question": {
-          "text": "Who will provide product images, descriptions and prices, and by when?",
-          "priority": "medium",
-          "reason": "It affects the timeline."
-        },
-        "answer": null,
-        "origin": "rule"
-      },
-      {
-        "id": "rule_shipping_returns",
-        "kind": "decision",
-        "title": "Shipping and returns",
-        "description": "Shipping and returns is not specified.",
-        "tag": "shipping_returns",
-        "status": "missing",
-        "evidence": null,
-        "needsReview": false,
-        "edited": false,
-        "reason": "Relevant if the store sells physical goods.",
-        "question": {
-          "text": "If you sell physical goods, where do you ship and what is the return policy?",
-          "priority": "medium",
-          "reason": "It affects checkout and order handling."
-        },
-        "answer": null,
-        "origin": "rule"
-      },
-      {
-        "id": "rule_payment_gateway",
-        "kind": "decision",
-        "title": "Payment gateway",
-        "description": "Payment gateway is not specified.",
+        "title": "Payment gateway selection",
+        "description": "Choose which payment gateway provider will process online payments.",
         "tag": "payment_gateway",
         "status": "missing",
         "evidence": null,
         "needsReview": false,
         "edited": false,
-        "reason": "Checkout cannot be finalised until a gateway is chosen.",
+        "reason": "Gateway integration, account verification, sandbox access, fees, and supported regions differ by provider and affect build time.",
         "question": {
-          "text": "Which payment gateway should we integrate, and do you already have an account?",
+          "text": "Which payment gateway do you want to integrate, and do you already have an active merchant account for it?",
           "priority": "high",
-          "reason": "It blocks the checkout flow."
+          "reason": "Payment gateway choice and account readiness block checkout integration and testing."
         },
         "answer": null,
-        "origin": "rule"
+        "origin": "ai"
       },
       {
-        "id": "rule_payment_methods",
+        "id": "item_11",
         "kind": "decision",
-        "title": "Payment methods",
-        "description": "Payment methods is not specified.",
+        "title": "Supported payment methods",
+        "description": "Define which payment methods customers should be able to use at checkout.",
         "tag": "payment_methods",
         "status": "missing",
         "evidence": null,
         "needsReview": false,
         "edited": false,
-        "reason": "Each method changes checkout work and testing.",
+        "reason": "Supporting only cards differs in checkout UX and testing effort from supporting UPI, wallets, net banking, EMI, or cash on delivery.",
         "question": {
-          "text": "Which payment methods must work at launch: UPI, cards, net banking, cash on delivery?",
-          "priority": "medium",
-          "reason": "It changes checkout scope."
+          "text": "Which payment methods should customers be able to use (for example, cards, UPI, wallets, net banking, or cash on delivery)?",
+          "priority": "high",
+          "reason": "Required payment methods affect checkout flow design, gateway configuration, and testing scope."
         },
         "answer": null,
-        "origin": "rule"
+        "origin": "ai"
+      },
+      {
+        "id": "item_12",
+        "kind": "decision",
+        "title": "Product catalogue size and content readiness",
+        "description": "Determine the initial product count, variants, categories, and who provides product data and images.",
+        "tag": "product_content",
+        "status": "missing",
+        "evidence": null,
+        "needsReview": false,
+        "edited": false,
+        "reason": "Product count, variants (like size or color), and whether content is ready affect catalogue design, admin entry, and launch timeline.",
+        "question": {
+          "text": "Approximately how many products and variants will launch initially, and will you provide all product photos, descriptions, and prices?",
+          "priority": "medium",
+          "reason": "Catalogue structure and content readiness affect schema design and launch effort."
+        },
+        "answer": null,
+        "origin": "ai"
+      },
+      {
+        "id": "item_13",
+        "kind": "decision",
+        "title": "Shipping, tax, and returns rules",
+        "description": "Define shipping zones, delivery fees, tax calculations, and return or refund handling.",
+        "tag": "shipping_returns",
+        "status": "missing",
+        "evidence": null,
+        "needsReview": false,
+        "edited": false,
+        "reason": "Flat-rate shipping differs substantially from carrier integrations, tax rules, or self-service returns and refunds.",
+        "question": {
+          "text": "What shipping zones and fees, tax rules, and return or cancellation policies must the store support?",
+          "priority": "high",
+          "reason": "Shipping and tax rules directly impact checkout calculation, order management, and admin workflows."
+        },
+        "answer": null,
+        "origin": "ai"
+      },
+      {
+        "id": "item_14",
+        "kind": "decision",
+        "title": "15-day timeline start date",
+        "description": "Confirm when the 15-day delivery window begins.",
+        "tag": "timeline_start",
+        "status": "missing",
+        "evidence": null,
+        "needsReview": false,
+        "edited": false,
+        "reason": "A 15-day schedule changes significantly depending on whether the clock starts today or after approvals, content, and gateway credentials are delivered.",
+        "question": {
+          "text": "When does the 15-day countdown start (for example, today, upon kickoff, or after design, content, and payment credentials are ready)?",
+          "priority": "high",
+          "reason": "An unclear start date makes scheduling and launch commitments unreliable."
+        },
+        "answer": null,
+        "origin": "ai"
+      },
+      {
+        "id": "item_15",
+        "kind": "decision",
+        "title": "Checkout flow and customer accounts",
+        "description": "Decide whether checkout allows guests or requires customer accounts, along with login and order history features.",
+        "tag": "checkout_flow",
+        "status": "missing",
+        "evidence": null,
+        "needsReview": false,
+        "edited": false,
+        "reason": "Building user accounts, password resets, saved addresses, and order history adds scope compared to guest-only checkout.",
+        "question": {
+          "text": "Should customers be able to check out as guests, create accounts with order history, or both?",
+          "priority": "medium",
+          "reason": "Account features change authentication scope, database design, and checkout steps."
+        },
+        "answer": null,
+        "origin": "ai"
       }
     ],
     "deliverables": [
       {
         "id": "del_1",
-        "title": "Storefront",
-        "tag": "other",
+        "title": "Storefront and product catalogue",
+        "tag": "catalogue",
         "origin": "ai"
       },
       {
         "id": "del_2",
+        "title": "Shopping cart",
+        "tag": "cart",
+        "origin": "ai"
+      },
+      {
+        "id": "del_3",
         "title": "Checkout flow",
         "tag": "checkout_flow",
         "origin": "ai"
       },
       {
-        "id": "del_3",
-        "title": "Admin panel",
-        "tag": "other",
+        "id": "del_4",
+        "title": "Online payment integration",
+        "tag": "online_payment",
         "origin": "ai"
       },
       {
-        "id": "rule_payment_testing",
-        "title": "Payment testing",
+        "id": "del_5",
+        "title": "End-to-end payment testing",
         "tag": "payment_testing",
-        "origin": "rule"
+        "origin": "ai"
+      },
+      {
+        "id": "del_6",
+        "title": "Admin panel",
+        "tag": "admin_panel",
+        "origin": "ai"
+      },
+      {
+        "id": "del_7",
+        "title": "Mobile-responsive storefront interface",
+        "tag": "mobile_support",
+        "origin": "ai"
       }
     ],
     "contradictions": [],
@@ -307,16 +344,44 @@
         "origin": "ai"
       },
       {
+        "id": "item_1->item_12",
+        "source": "item_1",
+        "target": "item_12",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
         "id": "item_2->del_2",
         "source": "item_2",
         "target": "del_2",
         "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_2->del_3",
+        "source": "item_2",
+        "target": "del_3",
+        "relationship": "impacts",
         "origin": "rule"
       },
       {
-        "id": "item_3->del_2",
+        "id": "item_3->del_3",
         "source": "item_3",
-        "target": "del_2",
+        "target": "del_3",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_3->del_4",
+        "source": "item_3",
+        "target": "del_4",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_3->del_5",
+        "source": "item_3",
+        "target": "del_5",
         "relationship": "impacts",
         "origin": "ai"
       },
@@ -325,26 +390,40 @@
         "source": "item_4",
         "target": "del_2",
         "relationship": "impacts",
-        "origin": "rule"
+        "origin": "ai"
       },
       {
-        "id": "item_4->item_5",
+        "id": "item_4->del_3",
         "source": "item_4",
-        "target": "item_5",
+        "target": "del_3",
         "relationship": "impacts",
         "origin": "rule"
       },
       {
-        "id": "item_5->del_3",
-        "source": "item_5",
-        "target": "del_3",
+        "id": "item_4->item_6",
+        "source": "item_4",
+        "target": "item_6",
         "relationship": "impacts",
         "origin": "ai"
       },
       {
-        "id": "item_6->del_3",
+        "id": "item_5->del_6",
+        "source": "item_5",
+        "target": "del_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_6->del_6",
         "source": "item_6",
-        "target": "del_3",
+        "target": "del_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_6->item_9",
+        "source": "item_6",
+        "target": "item_9",
         "relationship": "impacts",
         "origin": "ai"
       },
@@ -356,6 +435,20 @@
         "origin": "ai"
       },
       {
+        "id": "item_7->del_7",
+        "source": "item_7",
+        "target": "del_7",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_7->item_9",
+        "source": "item_7",
+        "target": "item_9",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
         "id": "item_8->del_1",
         "source": "item_8",
         "target": "del_1",
@@ -363,58 +456,184 @@
         "origin": "ai"
       },
       {
-        "id": "rule_timeline_start->item_9",
-        "source": "rule_timeline_start",
-        "target": "item_9",
+        "id": "item_8->del_7",
+        "source": "item_8",
+        "target": "del_7",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_9->del_1",
+        "source": "item_9",
+        "target": "del_1",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_9->del_6",
+        "source": "item_9",
+        "target": "del_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_9->item_14",
+        "source": "item_9",
+        "target": "item_14",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_10->del_4",
+        "source": "item_10",
+        "target": "del_4",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_10->del_5",
+        "source": "item_10",
+        "target": "del_5",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_10->item_11",
+        "source": "item_10",
+        "target": "item_11",
         "relationship": "impacts",
         "origin": "rule"
       },
       {
-        "id": "rule_product_content->item_1",
-        "source": "rule_product_content",
+        "id": "item_11->del_3",
+        "source": "item_11",
+        "target": "del_3",
+        "relationship": "impacts",
+        "origin": "rule"
+      },
+      {
+        "id": "item_11->del_4",
+        "source": "item_11",
+        "target": "del_4",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_11->del_5",
+        "source": "item_11",
+        "target": "del_5",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_12->del_1",
+        "source": "item_12",
+        "target": "del_1",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_12->item_1",
+        "source": "item_12",
         "target": "item_1",
         "relationship": "impacts",
         "origin": "rule"
       },
       {
-        "id": "item_3->rule_payment_gateway",
-        "source": "item_3",
-        "target": "rule_payment_gateway",
+        "id": "item_12->item_6",
+        "source": "item_12",
+        "target": "item_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_13->del_3",
+        "source": "item_13",
+        "target": "del_3",
         "relationship": "impacts",
         "origin": "rule"
       },
       {
-        "id": "rule_payment_gateway->del_2",
-        "source": "rule_payment_gateway",
+        "id": "item_13->item_2",
+        "source": "item_13",
+        "target": "item_2",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_13->del_6",
+        "source": "item_13",
+        "target": "del_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_14->item_9",
+        "source": "item_14",
+        "target": "item_9",
+        "relationship": "impacts",
+        "origin": "rule"
+      },
+      {
+        "id": "item_14->del_4",
+        "source": "item_14",
+        "target": "del_4",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_14->del_6",
+        "source": "item_14",
+        "target": "del_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_15->del_2",
+        "source": "item_15",
         "target": "del_2",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_15->del_3",
+        "source": "item_15",
+        "target": "del_3",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_15->item_6",
+        "source": "item_15",
+        "target": "item_6",
+        "relationship": "impacts",
+        "origin": "ai"
+      },
+      {
+        "id": "item_3->item_10",
+        "source": "item_3",
+        "target": "item_10",
+        "relationship": "impacts",
+        "origin": "rule"
+      },
+      {
+        "id": "item_10->del_3",
+        "source": "item_10",
+        "target": "del_3",
         "relationship": "blocks",
         "origin": "rule"
       },
       {
-        "id": "rule_payment_gateway->rule_payment_methods",
-        "source": "rule_payment_gateway",
-        "target": "rule_payment_methods",
+        "id": "del_3->del_5",
+        "source": "del_3",
+        "target": "del_5",
         "relationship": "impacts",
         "origin": "rule"
       },
       {
-        "id": "rule_payment_methods->del_2",
-        "source": "rule_payment_methods",
-        "target": "del_2",
-        "relationship": "impacts",
-        "origin": "rule"
-      },
-      {
-        "id": "del_2->rule_payment_testing",
-        "source": "del_2",
-        "target": "rule_payment_testing",
-        "relationship": "impacts",
-        "origin": "rule"
-      },
-      {
-        "id": "rule_shipping_returns->del_2",
-        "source": "rule_shipping_returns",
-        "target": "del_2",
+        "id": "item_4->item_5",
+        "source": "item_4",
+        "target": "item_5",
         "relationship": "impacts",
         "origin": "rule"
       }
