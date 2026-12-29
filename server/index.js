@@ -2,8 +2,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { apiError, callLLM, ERRORS } from "./llm.js";
-// TEMP until step 3 merges. Then use: import { buildAnalysis } from "../shared/normalise.js".
-import * as normalise from "../shared/normalise.js";
+import { buildAnalysis } from "../shared/normalise.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -27,7 +26,7 @@ app.post(
 
     const output = await callLLM(text);
     if (!output.isProjectRequest) throw apiError("NOT_A_PROJECT");
-    res.json({ analysis: await toAnalysis(output, text) });
+    res.json({ analysis: buildAnalysis(output, text) });
   },
 );
 
@@ -60,12 +59,4 @@ function logRequest(req, res, next) {
     console.log(`analyze status=${res.statusCode} ms=${Date.now() - start} textLength=${res.locals.textLength ?? 0}`);
   });
   next();
-}
-
-async function toAnalysis(output, text) {
-  if (normalise.buildAnalysis) return normalise.buildAnalysis(output, text);
-  // TEMP until step 3 merges: only the fake provider can get here, so return the saved sample.
-  if (process.env.LLM_PROVIDER !== "fake") throw apiError("AI_UNAVAILABLE");
-  const { default: sample } = await import("../client/src/sample.json", { with: { type: "json" } });
-  return sample.analysis;
 }

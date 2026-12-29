@@ -1,65 +1,35 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-export default function CopyButton({ text, label = "Copy", className = "" }) {
-  const [status, setStatus] = useState("idle"); // idle | copied | fallback
-  const textareaRef = useRef(null);
+// React calls this when the box appears, so its text is ready to copy.
+function selectAll(box) {
+  box?.focus();
+  box?.select();
+}
 
-  useEffect(() => {
-    if (status === "fallback" && textareaRef.current) {
-      textareaRef.current.focus();
-      textareaRef.current.select();
-    }
-    if (status === "copied") {
-      const timer = setTimeout(() => setStatus("idle"), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [status]);
+export default function CopyButton({ label, text }) {
+  const [copy, setCopy] = useState(null); // { text, ok } of the last attempt
+  // Hide the message as soon as the text changes.
+  const lastCopy = copy?.text === text ? copy : null;
 
-  async function handleCopy() {
-    if (!text) return;
+  async function copyText() {
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(text);
-      setStatus("copied");
+      setCopy({ text, ok: true });
     } catch {
-      setStatus("fallback");
+      setCopy({ text, ok: false });
     }
   }
 
   return (
-    <div className={className}>
-      <button
-        type="button"
-        onClick={handleCopy}
-        disabled={!text}
-        className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {status === "copied" ? "Copied" : label}
-      </button>
-
-      {status === "fallback" && (
-        <div className="mt-2 rounded border border-amber-300 bg-amber-50 p-3">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-amber-950">
-              Clipboard access failed. Copy the selected text below:
-            </p>
-            <button
-              type="button"
-              onClick={() => setStatus("idle")}
-              className="cursor-pointer text-xs font-medium text-amber-900 underline"
-            >
-              Close
-            </button>
-          </div>
-          <textarea
-            ref={textareaRef}
-            readOnly
-            value={text}
-            rows={5}
-            aria-label="Text to copy"
-            className="w-full rounded border border-amber-300 bg-white p-2 font-mono text-xs text-slate-900"
-          />
-        </div>
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={copyText} className="btn-primary">{label}</button>
+        <p role="status" className="text-sm text-gray-700">
+          {lastCopy && (lastCopy.ok ? "Copied." : "Could not copy automatically. Copy the selected text below.")}
+        </p>
+      </div>
+      {lastCopy && !lastCopy.ok && (
+        <textarea readOnly ref={selectAll} aria-label="Text to copy" value={text} rows={10} className="field mt-3 text-sm" />
       )}
     </div>
   );
