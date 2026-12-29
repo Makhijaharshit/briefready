@@ -259,7 +259,7 @@ Errors always look like `{ "error": { "code": "...", "message": "..." } }`:
 | 422 | `NOT_A_PROJECT` | `isProjectRequest` is false |
 | 429 | `RATE_LIMITED` | More than 10 requests a minute from one IP |
 | 502 | `AI_BAD_OUTPUT` | Output invalid after the retry |
-| 503 | `AI_UNAVAILABLE` | Provider down or out of quota |
+| 503 | `AI_UNAVAILABLE` | Provider down or out of quota, or the app's daily limit is reached |
 | 504 | `AI_TIMEOUT` | No answer in time |
 
 Every error keeps the user's text and offers **Try again** and **View saved sample result**.
@@ -268,7 +268,7 @@ Every error keeps the user's text and offers **Try again** and **View saved samp
 
 - One call per analysis. Timeout: 30 seconds per attempt.
 - **At most two attempts in total.** The second goes to the fallback provider if one is configured, otherwise to the same one. If the provider reports it is out of quota and there is no fallback, return 503 straight away.
-- Providers sit behind `callLLM(text)`. Choose with `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, and optional `FALLBACK_` versions of each.
+- Providers sit behind `callLLM(text)`. Choose with `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, and optional `FALLBACK_` versions of each. Set the app's daily limit with `MAX_DAILY_ANALYSES`.
 - Pass the schema to the provider: `z.toJSONSchema(LlmOutput)` with `$schema` removed. Still validate the reply with Zod.
 
 | Suggested | Setup | Watch out for |
@@ -280,10 +280,19 @@ Checked 29 December 2026. Confirm the model names and limits in your own account
 
 **Do not use up the quota while building.** Work from `sample.json` and saved outputs. Call the live API only when changing the prompt.
 
+### Cost and quota
+
+**Hackathon budget: ₹0.** Use the free tiers of Gemini, Groq and the host. Do not add a card or turn on billing for either AI account: at the free limit, requests then fail instead of costing money.
+
+- **Daily limit for the whole app:** `MAX_DAILY_ANALYSES` (default 100). Set it below your real Gemini limit. When it is reached, return `AI_UNAVAILABLE` without calling the AI. The count is kept in memory, so it resets when the server restarts.
+- **Groq is a backup only.** At about 6,000 tokens per analysis, its free plan allows roughly one analysis a minute and 30 a day.
+- **Measure real usage.** Log the token counts of each call, never the text.
+- **Protect the demo.** Share the public link only after presenting, or use a separate key for the demo, made in a separate Gemini project.
+
 ### Security and privacy
 
 - API keys live in `.env` on the server. Add `.env` to `.gitignore` **before the first commit**, and commit a `.env.example` with no values.
-- Log only the status code, duration and text length. Never log the request text, model output or keys.
+- Log only the status code, duration, text length and token counts. Never log the request text, model output or keys.
 - Limit the JSON body to 32 KB. Set Express `trust proxy` for the host, or every visitor shares one rate limit.
 - Show all text through React normally. Never use `dangerouslySetInnerHTML`.
 
@@ -501,7 +510,7 @@ Start each session with this, using your own name: *"Read AGENTS.md and docs/PRD
 | 2 | Harshit | 1 | Prepare the app to run as one Node web service: build command, start command, `PORT` from the environment. | The public URL loads |
 | 3 | Moksh | 1 | Create the `shared/` files from Appendices A and B exactly as written. Write `node:test` tests for each check in section 14 marked "Automatic". | `npm test` passes |
 | 4 | Aneesh | 3, API key | Create `server/prompt.js` from section 12, and `scripts/run-samples.js`, which runs each request in `test/samples` through the LLM and `buildAnalysis`, then prints status, tag, title and quote for each item. | Main sample matches the table in section 3 |
-| 5 | Harshit | 3; 4 to finish | Build `server/llm.js` and `POST /api/analyze` following section 11, with every listed error code, the timeout and the two-attempt limit. Test with a fake provider that returns bad JSON, times out and reports no quota. | Each failure returns the right code |
+| 5 | Harshit | 3; 4 to finish | Build `server/llm.js` and `POST /api/analyze` following section 11, with every listed error code, the timeout, the two-attempt limit, the daily limit (`MAX_DAILY_ANALYSES`) and token-count logging. Test with a fake provider that returns bad JSON, times out and reports no quota. Also test with the daily limit set to 1. | Each failure returns the right code |
 | 6 | Nishita | 1 | First build only `state.js` from section 10 with the actions in section 13, and stop so I can merge it. Then build the Input screen and X-Ray tab from section 8, using `sample.json` only. | Edit, add, delete and refresh all keep state correct |
 | 7 | Nishita | 5, 6 | Connect Input to `analyzeRequest` with loading and error states. Build the Questions tab, using `SET_ANSWER` to record answers. | Answering lowers the open count |
 | 8a | Harshit | 3, `state.js` | Build `shared/brief.js` and the Brief tab from section 9. | Demo steps 1 and 5 work live; an answer updates the brief |
@@ -546,6 +555,7 @@ Start each session with this, using your own name: *"Read AGENTS.md and docs/PRD
 - [ ] Main actions work by keyboard. The app is usable at 375 px wide.
 - [ ] A typical analysis takes under 15 seconds. This is a target; record what you actually measure.
 - [ ] The full demo works twice in a row.
+- [ ] With `MAX_DAILY_ANALYSES=1`, the second analysis shows a clear error and makes no AI call.
 
 ## 15. Demo safety
 
