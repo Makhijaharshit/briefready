@@ -2,7 +2,7 @@
   "name": "briefready",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": { "node": ">=22.12 <23" },
   "workspaces": ["client", "server"],
   "scripts": {
     "dev": "concurrently -k -n server,client \"node --watch --env-file-if-exists=.env server/index.js\" \"npm run dev -w client\"",
