@@ -1,9 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-// TEMP until steps 3 and 4 merge: "* as" lets the server start while these files are still empty.
-// Then use: import { SYSTEM_PROMPT, buildUserMessage } and import { LlmOutput }.
-import * as prompt from "./prompt.js";
-import * as schema from "../shared/schema.js";
+import { SYSTEM_PROMPT, buildUserMessage } from "./prompt.js";
+import { LlmOutput } from "../shared/schema.js";
 
 const TIMEOUT_MS = 30_000;
 const DEFAULT_DAILY_LIMIT = 100;
@@ -24,7 +22,7 @@ export function apiError(code) {
 
 // The JSON schema the AI must follow, without the $schema line.
 function outputSchema() {
-  const { $schema, ...jsonSchema } = z.toJSONSchema(schema.LlmOutput);
+  const { $schema, ...jsonSchema } = z.toJSONSchema(LlmOutput);
   return jsonSchema;
 }
 
@@ -35,9 +33,9 @@ const PROVIDERS = { gemini: callGemini, groq: callGroq, fake: callFake };
 async function callGemini({ model, apiKey, text, signal }) {
   const response = await new GoogleGenAI({ apiKey }).models.generateContent({
     model,
-    contents: prompt.buildUserMessage(text),
+    contents: buildUserMessage(text),
     config: {
-      systemInstruction: prompt.SYSTEM_PROMPT,
+      systemInstruction: SYSTEM_PROMPT,
       responseMimeType: "application/json",
       responseJsonSchema: outputSchema(),
       abortSignal: signal,
@@ -53,9 +51,12 @@ async function callGroq({ model, apiKey, text, signal }) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
+      // The free plan allows 8,000 tokens a minute, counting the prompt plus this limit.
+      max_completion_tokens: 4500,
+      reasoning_effort: "low", // leaves more of the limit for the answer itself
       messages: [
-        { role: "system", content: prompt.SYSTEM_PROMPT },
-        { role: "user", content: prompt.buildUserMessage(text) },
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: buildUserMessage(text) },
       ],
       response_format: {
         type: "json_schema",
@@ -64,7 +65,12 @@ async function callGroq({ model, apiKey, text, signal }) {
     }),
     signal,
   });
-  if (!response.ok) throw Object.assign(new Error("Groq request failed"), { status: response.status });
+  if (!response.ok) {
+    const details = await response.json().catch(() => null);
+    // Groq answers 400 with this code when the AI's JSON was cut off or did not fit the schema.
+    const code = details?.error?.code === "json_validate_failed" ? "AI_BAD_OUTPUT" : undefined;
+    throw Object.assign(new Error("Groq request failed"), { status: response.status, code });
+  }
   const body = await response.json();
   return {
     raw: body.choices?.[0]?.message?.content,
@@ -113,8 +119,6 @@ function readConfig(prefix) {
 function isReady({ provider, model, apiKey }) {
   if (!Object.hasOwn(PROVIDERS, provider ?? "")) return false;
   if (provider === "fake") return true;
-  // TEMP until steps 3 and 4 merge: a real provider needs the prompt and the schema.
-  if (!prompt.SYSTEM_PROMPT || !prompt.buildUserMessage || !schema.LlmOutput) return false;
   return Boolean(model && apiKey);
 }
 
@@ -127,9 +131,7 @@ async function attempt(config, text) {
     const { raw, tokensIn, tokensOut } = await PROVIDERS[config.provider]({ ...config, text, signal });
     tokens = ` tokensIn=${tokensIn} tokensOut=${tokensOut}`;
     try {
-      const output = JSON.parse(raw);
-      // TEMP until step 3 merges: without the schema (fake provider only), skip validation.
-      return schema.LlmOutput ? schema.LlmOutput.parse(output) : output;
+      return LlmOutput.parse(JSON.parse(raw));
     } catch {
       throw apiError("AI_BAD_OUTPUT");
     }
@@ -164,7 +166,7 @@ export async function callLLM(text) {
   const main = readConfig("");
   const fallback = readConfig("FALLBACK_");
   if (!isReady(main)) {
-    console.log("llm not configured: check LLM_PROVIDER, LLM_MODEL, LLM_API_KEY, prompt.js and schema.js");
+    console.log("llm not configured: check LLM_PROVIDER, LLM_MODEL and LLM_API_KEY");
     throw apiError("AI_UNAVAILABLE");
   }
   takeDailySlot();
