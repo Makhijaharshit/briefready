@@ -3,6 +3,9 @@
 import { useEffect, useReducer } from "react";
 
 const STORAGE_KEY = "briefready";
+const VALID_KINDS = ["requirement", "constraint", "decision"];
+const VALID_STATUSES = ["confirmed", "unclear", "missing"];
+const VALID_PRIORITIES = ["high", "medium", "low"];
 
 export const initialState = {
   requestText: "",
@@ -16,7 +19,8 @@ export const initialState = {
 };
 
 // Returns the list with `changes` applied to the entry that has this id.
-const updateById = (list, id, changes) => list.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry));
+const updateById = (list, id, changes) =>
+  list.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry));
 
 // Returns a copy of the object without one key.
 function without(object, key) {
@@ -24,22 +28,46 @@ function without(object, key) {
   return rest;
 }
 
-// Fills in every field an item needs, so a form only has to send what the user typed.
-function newUserItem(item, items) {
-  const numbers = items.filter((i) => i.id.startsWith("user_")).map((i) => Number(i.id.slice(5)));
+function normaliseAnswer(answer) {
+  if (typeof answer !== "string") return null;
+  const trimmed = answer.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function normaliseQuestion(question) {
+  if (!question || typeof question !== "object") return null;
+  const text = typeof question.text === "string" ? question.text.trim() : "";
+  if (!text) return null;
   return {
-    kind: "requirement",
-    title: "Untitled",
-    description: "",
-    status: "confirmed",
-    reason: null,
-    question: null,
-    ...item,
+    text,
+    priority: VALID_PRIORITIES.includes(question.priority) ? question.priority : "medium",
+    reason: (typeof question.reason === "string" ? question.reason.trim() : "") || "Added by you.",
+  };
+}
+
+// Fills in every field an item needs, so a form only has to send what the user typed.
+function newUserItem(incoming, items) {
+  const numbers = items
+    .filter((i) => i.id.startsWith("user_"))
+    .map((i) => Number(i.id.slice(5)))
+    .filter((n) => Number.isFinite(n));
+  const title = (incoming?.title ?? "").trim() || "Untitled";
+  const description = (incoming?.description ?? "").trim();
+  const kind = VALID_KINDS.includes(incoming?.kind) ? incoming.kind : "requirement";
+  const status = VALID_STATUSES.includes(incoming?.status) ? incoming.status : "confirmed";
+
+  return {
     id: `user_${Math.max(0, ...numbers) + 1}`,
+    kind,
+    title,
+    description,
     tag: "other",
+    status,
     evidence: null,
     needsReview: false,
     edited: false,
+    reason: normaliseAnswer(incoming?.reason),
+    question: normaliseQuestion(incoming?.question),
     answer: null,
     origin: "user",
   };
@@ -47,6 +75,7 @@ function newUserItem(item, items) {
 
 function deleteItem(state, id) {
   const { analysis, simulation } = state;
+  if (!analysis || !id) return state;
   const notLinked = (edge) => edge.source !== id && edge.target !== id;
   return {
     ...state,
@@ -54,16 +83,22 @@ function deleteItem(state, id) {
       ...analysis,
       items: analysis.items.filter((i) => i.id !== id),
       edges: analysis.edges.filter(notLinked),
-      contradictions: analysis.contradictions.map((c) => ({ ...c, itemIds: c.itemIds.filter((itemId) => itemId !== id) })),
+      contradictions: analysis.contradictions.map((c) => ({
+        ...c,
+        itemIds: c.itemIds.filter((itemId) => itemId !== id),
+      })),
     },
-    simulation: simulation?.supported ? { ...simulation, edges: simulation.edges.filter(notLinked) } : simulation,
+    simulation: simulation?.supported
+      ? { ...simulation, edges: (simulation.edges ?? []).filter(notLinked) }
+      : simulation,
     selectedNodeId: state.selectedNodeId === id ? null : state.selectedNodeId,
   };
 }
 
 // The id can belong to an item, a contradiction or an accepted simulated item.
 function setAnswer(state, id, text) {
-  const answer = text?.trim() || null; // a blank answer clears it
+  if (!state.analysis || !id) return state;
+  const answer = normaliseAnswer(text); // a blank answer clears it
   const { analysis, simulation, simulationAccepted } = state;
   return {
     ...state,
@@ -72,33 +107,54 @@ function setAnswer(state, id, text) {
       items: updateById(analysis.items, id, { answer }),
       contradictions: updateById(analysis.contradictions, id, { answer }),
     },
-    simulation: simulationAccepted ? { ...simulation, items: updateById(simulation.items, id, { answer }) } : simulation,
+    simulation:
+      simulationAccepted && simulation?.items
+        ? { ...simulation, items: updateById(simulation.items, id, { answer }) }
+        : simulation,
   };
+}
+
+export function hasUserEdits(state) {
+  if (!state.analysis) return false;
+  if (state.analysis.items?.some((item) => item.edited || item.origin === "user" || item.answer)) return true;
+  if (state.analysis.contradictions?.some((c) => c.answer)) return true;
+  if (state.simulationAccepted) return true;
+  if (Object.keys(state.briefEdits ?? {}).length > 0) return true;
+  if (Object.values(state.checked ?? {}).some(Boolean)) return true;
+  return false;
 }
 
 export function reducer(state, action) {
   const { analysis } = state;
   switch (action.type) {
     case "SET_TEXT":
-      return { ...state, requestText: action.text };
+      return { ...state, requestText: action.text ?? "" };
 
     case "LOAD_ANALYSIS": // a new analysis replaces everything
       return {
         ...initialState,
-        requestText: action.requestText,
-        analysis: action.analysis,
+        requestText: action.requestText ?? "",
+        analysis: action.analysis ?? null,
         isSample: Boolean(action.isSample),
       };
 
     case "ADD_ITEM":
-      return { ...state, analysis: { ...analysis, items: [...analysis.items, newUserItem(action.item, analysis.items)] } };
+      if (!analysis || !action.item) return state;
+      return {
+        ...state,
+        analysis: { ...analysis, items: [...analysis.items, newUserItem(action.item, analysis.items)] },
+      };
 
     case "EDIT_ITEM": {
+      if (!analysis || !action.id || !action.changes) return state;
       const item = analysis.items.find((i) => i.id === action.id);
       if (!item) return state;
-      // Editing counts as reviewing. Only AI and rule items get the "Edited" label.
+      // Editing counts as reviewing unless explicitly kept. Only AI and rule items get "Edited".
       const changes = { needsReview: false, ...action.changes, edited: item.origin !== "user" };
-      return { ...state, analysis: { ...analysis, items: updateById(analysis.items, action.id, changes) } };
+      return {
+        ...state,
+        analysis: { ...analysis, items: updateById(analysis.items, action.id, changes) },
+      };
     }
 
     case "DELETE_ITEM":
@@ -108,10 +164,10 @@ export function reducer(state, action) {
       return setAnswer(state, action.id, action.answer);
 
     case "SELECT_NODE":
-      return { ...state, selectedNodeId: action.id };
+      return { ...state, selectedNodeId: action.id ?? null };
 
     case "PREVIEW_SIMULATION":
-      return { ...state, simulation: action.simulation, simulationAccepted: false };
+      return { ...state, simulation: action.simulation ?? null, simulationAccepted: false };
 
     case "ACCEPT_SIMULATION":
       return { ...state, simulationAccepted: Boolean(state.simulation?.supported) };
@@ -127,15 +183,20 @@ export function reducer(state, action) {
     }
 
     case "EDIT_BRIEF":
-      return { ...state, briefEdits: { ...state.briefEdits, [action.sectionId]: action.text } };
+      if (!action.sectionId) return state;
+      return { ...state, briefEdits: { ...state.briefEdits, [action.sectionId]: action.text ?? "" } };
 
     case "RESET_BRIEF":
+      if (!action.sectionId) return state;
       return { ...state, briefEdits: without(state.briefEdits, action.sectionId) };
 
     case "TOGGLE_DELIVERABLE":
+      if (!action.id) return state;
       return {
         ...state,
-        checked: state.checked[action.id] ? without(state.checked, action.id) : { ...state.checked, [action.id]: true },
+        checked: state.checked[action.id]
+          ? without(state.checked, action.id)
+          : { ...state.checked, [action.id]: true },
       };
 
     case "RESET":
@@ -149,7 +210,21 @@ export function reducer(state, action) {
 // sessionStorage can be blocked or full. The app still works then, but a refresh loses the work.
 function loadState() {
   try {
-    return { ...initialState, ...JSON.parse(sessionStorage.getItem(STORAGE_KEY)) };
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return initialState;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return initialState;
+    return {
+      ...initialState,
+      requestText: typeof saved.requestText === "string" ? saved.requestText : "",
+      analysis: saved.analysis && typeof saved.analysis === "object" ? saved.analysis : null,
+      simulation: saved.simulation && typeof saved.simulation === "object" ? saved.simulation : null,
+      simulationAccepted: Boolean(saved.simulationAccepted),
+      briefEdits: saved.briefEdits && typeof saved.briefEdits === "object" ? saved.briefEdits : {},
+      checked: saved.checked && typeof saved.checked === "object" ? saved.checked : {},
+      selectedNodeId: typeof saved.selectedNodeId === "string" ? saved.selectedNodeId : null,
+      isSample: Boolean(saved.isSample),
+    };
   } catch {
     return initialState;
   }
