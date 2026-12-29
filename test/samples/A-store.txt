@@ -1,0 +1,1 @@
+We need an online store with browsing and a cart. Customers should be able to pay online. Add discounts and an admin panel to manage everything. It should look premium and work on mobile. We need it in 15 days.

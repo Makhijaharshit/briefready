@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+<<<<<<< HEAD
 @layer base {
   html {
     background-color: #f8fafc;
@@ -19,5 +20,16 @@
   summary:focus-visible {
     outline: 2px solid #0f172a;
     outline-offset: 2px;
+=======
+@layer components {
+  .btn {
+    @apply cursor-pointer rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply cursor-pointer rounded bg-black px-4 py-2 text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .field {
+    @apply mt-1 block w-full rounded border border-gray-400 bg-white p-2;
+>>>>>>> 9ab504352338fde6aa77b787e14ab6703eb69f32
   }
 }
