@@ -13,7 +13,8 @@ export default function InputScreen({ state, dispatch }) {
   const [originalOpen, setOriginalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null); // "analyze" | "sample" | "reset"
 
-  const text = state.requestText ?? "";
+  // The box has its own text, so typing a new request never changes the analysed message.
+  const [text, setText] = useState(state.isSample ? "" : state.requestText);
   const trimmedLength = text.trim().length;
   const tooShort = trimmedLength > 0 && trimmedLength < MIN_CHARS;
   const tooLong = trimmedLength > MAX_CHARS;
@@ -65,12 +66,9 @@ export default function InputScreen({ state, dispatch }) {
   }
 
   function resetAll() {
-    const previousText = state.isSample ? "" : state.requestText;
     setError(null);
     dispatch({ type: "RESET" });
-    if (previousText) {
-      dispatch({ type: "SET_TEXT", text: previousText });
-    }
+    if (text) dispatch({ type: "SET_TEXT", text });
     setEditorOpen(true);
     setOriginalOpen(false);
   }
@@ -100,131 +98,67 @@ export default function InputScreen({ state, dispatch }) {
   }
 
   return (
-    <section aria-label="Client request" className="mt-4 space-y-3">
+    <section aria-label="Client request" className="mt-5 space-y-3">
       {state.isSample && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm text-amber-950"
-        >
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-amber-100 px-4 py-2 text-sm text-amber-950">
           <p>
-            <strong className="font-semibold">Saved sample result.</strong>{" "}
-            This is a saved example, not a live AI call.
+            <strong className="font-semibold">Saved sample result.</strong> Not a live AI call.
           </p>
-          <button
-            type="button"
-            onClick={() => setEditorOpen(true)}
-            className="cursor-pointer font-medium underline hover:no-underline"
-          >
+          <button type="button" onClick={() => setEditorOpen(true)} className="min-h-9 cursor-pointer font-medium underline hover:no-underline">
             Paste your own request
           </button>
         </div>
       )}
 
       {state.analysis && (
-        <div className="rounded-lg border border-slate-300 bg-white p-3 sm:p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                {state.analysis.project.typeLabel}
-              </p>
-              <h2 className="break-words text-lg font-semibold text-slate-900">
-                {state.analysis.project.title}
-              </h2>
-              <p className="mt-0.5 break-words text-sm text-slate-600">
-                {state.analysis.project.summary}
-              </p>
+        <div>
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0 flex-1 basis-80">
+              <h2 className="text-2xl font-semibold break-words">{state.analysis.project.title}</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 break-words text-slate-700">{state.analysis.project.summary}</p>
             </div>
-
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-expanded={originalOpen}
-                onClick={() => setOriginalOpen((open) => !open)}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-              >
+              <button type="button" aria-expanded={originalOpen} onClick={() => setOriginalOpen((open) => !open)} className="btn">
                 {originalOpen ? "Hide original request" : "Show original request"}
               </button>
-              <button
-                type="button"
-                aria-expanded={editorOpen}
-                onClick={() => setEditorOpen((open) => !open)}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-              >
+              <button type="button" aria-expanded={editorOpen} onClick={() => setEditorOpen((open) => !open)} className="btn">
                 {editorOpen ? "Hide input" : "New request"}
               </button>
-              <button
-                type="button"
-                onClick={() => requestAction("reset")}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              >
-                Clear
-              </button>
+              <button type="button" onClick={() => requestAction("reset")} className="btn-quiet">Clear</button>
             </div>
           </div>
 
           {originalOpen && (
-            <div className="mt-3 rounded border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs font-medium text-slate-500">
-                Original client message ({trimmedLength.toLocaleString("en")} characters)
+            <div className="panel mt-3 p-4">
+              <p className="text-sm text-slate-600">
+                Original client message ({state.requestText.length.toLocaleString("en")} characters)
               </p>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">
-                {state.requestText}
-              </p>
+              <p className="quote mt-1 max-w-3xl leading-7 whitespace-pre-wrap">{state.requestText}</p>
             </div>
           )}
         </div>
       )}
 
       {pendingAction && (
-        <div
-          role="alertdialog"
-          aria-labelledby="replace-confirm-title"
-          className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950"
-        >
+        <div role="alertdialog" aria-labelledby="replace-confirm-title" className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
           <p id="replace-confirm-title" className="font-semibold">
-            {pendingAction === "reset"
-              ? "Clear your current workspace?"
-              : "Replace your current analysis and edits?"}
+            {pendingAction === "reset" ? "Clear your current workspace?" : "Replace your current analysis and edits?"}
           </p>
-          <p className="mt-1 text-amber-900">
-            You have edited items, recorded answers, checked deliverables, accepted a simulation, or edited the brief. Continuing will discard those changes.
-          </p>
+          <p className="mt-1">Your edits, answers, ticks and added items will be lost.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={confirmPendingAction}
-              className="cursor-pointer rounded bg-amber-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800"
-            >
+            <button type="button" onClick={confirmPendingAction} className="btn-primary bg-rose-700 hover:bg-rose-800">
               {pendingAction === "reset" ? "Yes, clear everything" : "Yes, replace"}
             </button>
-            <button
-              type="button"
-              onClick={() => setPendingAction(null)}
-              className="cursor-pointer rounded border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-950 hover:bg-amber-100"
-            >
-              Keep my work
-            </button>
+            <button type="button" onClick={() => setPendingAction(null)} className="btn">Keep my work</button>
           </div>
         </div>
       )}
 
       {showEditor && (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm"
-        >
+        <form onSubmit={handleSubmit} className="panel p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <label
-              htmlFor="client-request-input"
-              className="text-sm font-semibold text-slate-900"
-            >
-              Client request
-            </label>
-            <span
-              className={`text-xs tabular-nums ${
-                tooLong || tooShort ? "font-medium text-rose-700" : "text-slate-500"
-              }`}
-            >
+            <label htmlFor="client-request-input" className="text-sm font-semibold">Client request</label>
+            <span className={`text-sm tabular-nums ${tooLong || tooShort ? "font-medium text-rose-700" : "text-slate-600"}`}>
               {trimmedLength.toLocaleString("en")} / {MAX_CHARS.toLocaleString("en")} characters
             </span>
           </div>
@@ -234,77 +168,48 @@ export default function InputScreen({ state, dispatch }) {
             value={text}
             onChange={(e) => {
               setError(null);
-              dispatch({ type: "SET_TEXT", text: e.target.value });
+              setText(e.target.value);
+              // Before the first analysis, save the text so a refresh keeps it.
+              if (!state.analysis) dispatch({ type: "SET_TEXT", text: e.target.value });
             }}
             disabled={loading}
-            rows={5}
+            rows={6}
             aria-describedby="request-privacy"
-            placeholder="Paste the client's message here (English, Hindi or Hinglish)…"
-            className="mt-2 w-full rounded-md border border-slate-300 bg-white p-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100"
+            placeholder="English, Hindi or Hinglish"
+            className="field quote mt-2 p-3 leading-7 sm:text-base"
           />
 
-          <p id="request-privacy" className="mt-2 text-xs leading-relaxed text-slate-600">
-            Your text is sent to an external AI service, which may keep it or use it to improve its products. Remove names, contact details and confidential information. BriefReady does not store it on our server.
-          </p>
-
           {(tooShort || tooLong) && (
-            <p className="mt-2 text-xs font-medium text-rose-700">
+            <p className="mt-2 text-sm font-medium text-rose-700">
               {tooShort
                 ? `Enter at least ${MIN_CHARS} characters (currently ${trimmedLength}).`
                 : `Keep the request under ${MAX_CHARS.toLocaleString("en")} characters.`}
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
-            <button
-              type="submit"
-              disabled={cannotSubmit}
-              className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="submit" disabled={cannotSubmit} className="btn-primary px-4">
               {loading ? "Reading the request…" : "Analyse request"}
             </button>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => requestAction("sample")}
-              className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            <button type="button" disabled={loading} onClick={() => requestAction("sample")} className="btn">
               View saved sample result
             </button>
-
-            {loading && (
-              <span role="status" className="text-sm text-slate-600">
-                Reading the request…
-              </span>
-            )}
+            <span role="status" className="sr-only">{loading && "Reading the request…"}</span>
           </div>
 
+          <p id="request-privacy" className="mt-4 max-w-3xl text-sm leading-6 text-slate-600">
+            Your text is sent to an external AI service, which may keep it or use it to improve its products. Remove names, contact details and confidential information. BriefReady does not store it on our server.
+          </p>
+
           {error && (
-            <div
-              role="alert"
-              className="mt-4 rounded-md border border-rose-300 bg-rose-50 p-3 text-sm text-rose-950"
-            >
-              <p className="font-semibold">Could not analyse request</p>
-              <p className="mt-0.5 break-words text-rose-900">{error.message}</p>
-              <p className="mt-1 text-xs text-rose-800">
-                Your text is still in the box above. Error code: {error.code}
-              </p>
+            <div role="alert" className="mt-4 rounded-md border border-rose-300 bg-rose-50 p-3 text-sm text-rose-950">
+              <p className="font-semibold">Could not analyse the request</p>
+              <p className="mt-0.5 break-words">{error.message} Your text is still in the box above.</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={loading || trimmedLength < MIN_CHARS || tooLong}
-                  onClick={() => requestAction("analyze")}
-                  className="cursor-pointer rounded bg-rose-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                <button type="button" disabled={loading || trimmedLength < MIN_CHARS || tooLong} onClick={() => requestAction("analyze")} className="btn">
                   Try again
                 </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => requestAction("sample")}
-                  className="cursor-pointer rounded border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-950 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                <button type="button" disabled={loading} onClick={() => requestAction("sample")} className="btn">
                   View saved sample result
                 </button>
               </div>

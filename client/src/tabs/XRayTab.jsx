@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { NoQuoteNote, OriginBadge, PriorityBadge, StatusBadge, TagPill } from "../components/Badges.jsx";
+import { NoQuoteNote, OriginBadge, PriorityBadge, StatusMark, TagPill } from "../components/Badges.jsx";
 import InspectorPanel from "../components/InspectorPanel.jsx";
 
 const GROUPS = [
   {
     status: "confirmed",
     title: "Confirmed",
-    subtitle: "The client said this (not client approval).",
+    subtitle: "The client said this. It is not approval.",
     emptyText: "No confirmed items yet.",
   },
   {
     status: "unclear",
     title: "Unclear",
-    subtitle: "The client mentioned this, but the scope can be read in different ways.",
+    subtitle: "The client mentioned this, but it can be read in different ways.",
     emptyText: null,
   },
   {
@@ -33,7 +33,58 @@ const BLANK_NEW_ITEM = {
   questionPriority: "medium",
 };
 
-function XRayItemCard({ item, isSelected, onSelect, dispatch }) {
+// The same fields for adding and editing an item.
+function ItemFields({ values, onChange }) {
+  const set = (name) => (e) => onChange({ ...values, [name]: e.target.value });
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block font-medium sm:col-span-2">
+        Title
+        <input type="text" required value={values.title} onChange={set("title")} className="field" />
+      </label>
+      <label className="block font-medium">
+        Status
+        <select value={values.status} onChange={set("status")} className="field">
+          <option value="confirmed">Confirmed</option>
+          <option value="unclear">Unclear</option>
+          <option value="missing">Missing</option>
+        </select>
+      </label>
+      <label className="block font-medium">
+        Kind
+        <select value={values.kind} onChange={set("kind")} className="field">
+          <option value="requirement">Requirement</option>
+          <option value="constraint">Constraint</option>
+          <option value="decision">Decision</option>
+        </select>
+      </label>
+      <label className="block font-medium sm:col-span-2">
+        Explanation
+        <textarea rows={2} value={values.description} onChange={set("description")} className="field" />
+      </label>
+      <label className="block font-medium sm:col-span-2">
+        Reason (optional)
+        <input type="text" value={values.reason} onChange={set("reason")} className="field" />
+      </label>
+      <label className="block font-medium sm:col-span-2">
+        Client question (optional)
+        <input type="text" value={values.questionText} onChange={set("questionText")} className="field" />
+      </label>
+      {values.questionText.trim() && (
+        <label className="block font-medium">
+          Priority
+          <select value={values.questionPriority} onChange={set("questionPriority")} className="field">
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
+function XRayItem({ item, isSelected, onSelect, dispatch }) {
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -88,241 +139,103 @@ function XRayItemCard({ item, isSelected, onSelect, dispatch }) {
     });
   }
 
-  return (
-    <article
-      className={`rounded-lg border bg-white p-4 transition-colors ${
-        isSelected ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-300"
-      }`}
-    >
-      {!editing ? (
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <button
-              type="button"
-              onClick={onSelect}
-              className="cursor-pointer break-words text-left text-base font-semibold text-slate-900 hover:underline"
-            >
-              {item.title}
-            </button>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <StatusBadge status={item.status} />
-              <OriginBadge origin={item.origin} />
-              {item.kind !== "requirement" && <TagPill>{item.kind}</TagPill>}
-              {item.edited && <TagPill tone="info">Edited</TagPill>}
-              {item.needsReview && <TagPill tone="warning">Needs review</TagPill>}
-              {item.status === "confirmed" && !item.evidence?.quote && <NoQuoteNote />}
-            </div>
-          </div>
-
-          {item.description && (
-            <p className="break-words text-sm text-slate-700">{item.description}</p>
-          )}
-
-          {item.evidence?.quote && (
-            <blockquote className="break-words rounded border-l-2 border-slate-400 bg-slate-50 px-3 py-1.5 text-sm italic text-slate-800">
-              “{item.evidence.quote}”
-            </blockquote>
-          )}
-
-          {item.reason && (
-            <p className="break-words text-sm text-slate-600">
-              <span className="font-medium text-slate-800">Reason:</span> {item.reason}
-            </p>
-          )}
-
-          {item.answer && (
-            <div className="break-words rounded border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-950">
-              <span className="font-medium">Client answer (recorded by you):</span> {item.answer}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor={`status-${item.id}`} className="sr-only">
-                Change status for {item.title}
-              </label>
-              <select
-                id={`status-${item.id}`}
-                value={item.status}
-                onChange={(e) => handleStatusChange(e.target.value)}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800"
-              >
-                <option value="confirmed">Confirmed</option>
-                <option value="unclear">Unclear</option>
-                <option value="missing">Missing</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={onSelect}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Details
-              </button>
-              <button
-                type="button"
-                onClick={startEdit}
-                aria-label={`Edit ${item.title}`}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Edit
-              </button>
-            </div>
-
-            {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                aria-label={`Delete ${item.title}`}
-                className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
-              >
-                Delete
-              </button>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-rose-800">Remove item?</span>
-                <button
-                  type="button"
-                  onClick={() => dispatch({ type: "DELETE_ITEM", id: item.id })}
-                  className="cursor-pointer rounded bg-rose-700 px-2 py-1 text-xs font-medium text-white hover:bg-rose-800"
-                >
-                  Yes, delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="cursor-pointer rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : (
+  if (editing) {
+    return (
+      <li className="p-4">
         <form onSubmit={saveEdit} className="space-y-3 text-sm">
-          <p className="font-semibold text-slate-900">Edit item</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-700">Title</span>
-              <input
-                type="text"
-                required
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-slate-700">Status</span>
-              <select
-                value={draft.status}
-                onChange={(e) => setDraft({ ...draft, status: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-              >
-                <option value="confirmed">Confirmed</option>
-                <option value="unclear">Unclear</option>
-                <option value="missing">Missing</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-xs font-medium text-slate-700">Kind</span>
-              <select
-                value={draft.kind}
-                onChange={(e) => setDraft({ ...draft, kind: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-              >
-                <option value="requirement">Requirement</option>
-                <option value="constraint">Constraint</option>
-                <option value="decision">Decision</option>
-              </select>
-            </label>
-            <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-700">Explanation</span>
-              <textarea
-                rows={2}
-                value={draft.description}
-                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-              />
-            </label>
-            <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-700">Reason (optional)</span>
-              <input
-                type="text"
-                value={draft.reason}
-                onChange={(e) => setDraft({ ...draft, reason: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-              />
-            </label>
-            <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-slate-700">Client question (optional)</span>
-              <input
-                type="text"
-                value={draft.questionText}
-                onChange={(e) => setDraft({ ...draft, questionText: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-              />
-            </label>
-            {draft.questionText.trim() && (
-              <label className="block">
-                <span className="text-xs font-medium text-slate-700">Priority</span>
-                <select
-                  value={draft.questionPriority}
-                  onChange={(e) => setDraft({ ...draft, questionPriority: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-                >
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </label>
-            )}
-          </div>
-
+          <ItemFields values={draft} onChange={setDraft} />
           {item.needsReview && (
-            <label className="flex items-center gap-2 text-xs text-slate-800">
-              <input
-                type="checkbox"
-                checked={draft.markReviewed}
-                onChange={(e) => setDraft({ ...draft, markReviewed: e.target.checked })}
-              />
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={draft.markReviewed} onChange={(e) => setDraft({ ...draft, markReviewed: e.target.checked })} />
               Mark as reviewed (clears the &ldquo;Needs review&rdquo; flag)
             </label>
           )}
-
           <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              className="cursor-pointer rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-            >
-              Save changes
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
+            <button type="submit" className="btn-primary">Save changes</button>
+            <button type="button" onClick={() => setEditing(false)} className="btn">Cancel</button>
           </div>
         </form>
-      )}
-    </article>
+      </li>
+    );
+  }
+
+  return (
+    <li className={`p-4 ${isSelected ? "bg-teal-50" : ""}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button
+              type="button"
+              onClick={onSelect}
+              aria-pressed={isSelected}
+              className="inline-flex min-h-6 cursor-pointer items-center gap-1 text-left font-semibold break-words hover:text-brand hover:underline"
+            >
+              {item.title}
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 text-slate-500"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </button>
+            <OriginBadge origin={item.origin} />
+            {item.kind !== "requirement" && <TagPill>{item.kind === "constraint" ? "Constraint" : "Decision"}</TagPill>}
+            {item.edited && <TagPill tone="info">Edited</TagPill>}
+            {item.needsReview && <TagPill tone="warning">Needs review</TagPill>}
+            {item.status === "confirmed" && !item.evidence?.quote && <NoQuoteNote />}
+          </div>
+          {item.evidence?.quote && <blockquote className="quote">“{item.evidence.quote}”</blockquote>}
+          {item.description && <p className="max-w-3xl text-sm leading-6 break-words text-slate-700">{item.description}</p>}
+          {item.reason && (
+            <p className="max-w-3xl text-sm leading-6 break-words text-slate-700">
+              <span className="font-medium text-slate-900">Reason:</span> {item.reason}
+            </p>
+          )}
+          {item.answer && (
+            <p className="text-sm break-words text-teal-900">
+              <span className="font-medium">Client answer (recorded by you):</span> {item.answer}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          {confirmDelete ? (
+            <>
+              <span className="mr-1 text-sm text-rose-800">Delete this item?</span>
+              <button type="button" onClick={() => dispatch({ type: "DELETE_ITEM", id: item.id })} className="btn-primary bg-rose-700 hover:bg-rose-800">
+                Yes, delete
+              </button>
+              <button type="button" onClick={() => setConfirmDelete(false)} className="btn">Cancel</button>
+            </>
+          ) : (
+            <>
+              <select aria-label={`Status of ${item.title}`} value={item.status} onChange={(e) => handleStatusChange(e.target.value)} className="field mt-0 w-auto cursor-pointer">
+                <option value="confirmed">Confirmed</option>
+                <option value="unclear">Unclear</option>
+                <option value="missing">Missing</option>
+              </select>
+              <button type="button" onClick={startEdit} aria-label={`Edit ${item.title}`} className="btn-quiet">Edit</button>
+              <button type="button" onClick={() => setConfirmDelete(true)} aria-label={`Delete ${item.title}`} className="btn-quiet text-rose-700 hover:bg-rose-50 hover:text-rose-800">
+                Delete
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function SectionTitle({ id, status, title, count, note }) {
+  return (
+    <div id={id} className="mb-2 scroll-mt-4">
+      <h3 className="flex items-center gap-2 text-lg font-semibold">
+        {status && <StatusMark status={status} />}
+        {title} <span className="font-normal text-slate-600 tabular-nums">{count}</span>
+      </h3>
+      <p className="text-sm text-slate-600">{note}</p>
+    </div>
   );
 }
 
 export default function XRayTab({ state, dispatch }) {
   const [adding, setAdding] = useState(false);
   const [newItem, setNewItem] = useState(BLANK_NEW_ITEM);
-
-  if (!state.analysis) {
-    return (
-      <p className="rounded-lg border border-slate-300 bg-white p-6 text-sm text-slate-600">
-        Paste a client request above and click <strong>Analyse request</strong>, or open <strong>View saved sample result</strong> to inspect the X-Ray.
-      </p>
-    );
-  }
 
   const { items, contradictions, exclusions } = state.analysis;
   const confirmed = items.filter((i) => i.status === "confirmed");
@@ -359,123 +272,44 @@ export default function XRayTab({ state, dispatch }) {
     setAdding(false);
   }
 
-  return (
-    <div className={state.selectedNodeId ? "grid gap-6 lg:grid-cols-[1fr_320px]" : "space-y-6"}>
-      <div className="min-w-0 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white p-3.5 text-sm">
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-slate-700">
-            <span><strong>{confirmed.length}</strong> Confirmed</span>
-            <span><strong>{unclear.length}</strong> Unclear</span>
-            <span><strong>{missing.length}</strong> Missing</span>
-            {contradictions.length > 0 && (
-              <span><strong>{contradictions.length}</strong> Contradictions</span>
-            )}
-            {exclusions.length > 0 && (
-              <span><strong>{exclusions.length}</strong> Exclusions</span>
-            )}
-            {needsReviewCount > 0 && (
-              <span className="font-medium text-amber-900">
-                {needsReviewCount} Needs review
-              </span>
-            )}
-          </div>
+  const lists = { confirmed, unclear, missing };
+  const jumpTo = (id) => document.getElementById(id)?.scrollIntoView();
 
-          <button
-            type="button"
-            onClick={() => setAdding((open) => !open)}
-            className="cursor-pointer rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-          >
+  return (
+    <div className={state.selectedNodeId ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" : ""}>
+      <div className="min-w-0 space-y-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {GROUPS.map(({ status, title }) => (
+              <button key={status} type="button" onClick={() => jumpTo(`xray-${status}`)} className="btn">
+                <StatusMark status={status} />
+                <span className="tabular-nums">{lists[status].length} {title.toLowerCase()}</span>
+              </button>
+            ))}
+            {contradictions.length > 0 && (
+              <button type="button" onClick={() => jumpTo("xray-contradictions")} className="btn">
+                {contradictions.length} {contradictions.length === 1 ? "contradiction" : "contradictions"}
+              </button>
+            )}
+            {needsReviewCount > 0 && <TagPill tone="warning">{needsReviewCount} to review</TagPill>}
+          </div>
+          <button type="button" aria-expanded={adding} onClick={() => setAdding((open) => !open)} className={adding ? "btn" : "btn-primary"}>
             {adding ? "Close form" : "Add item"}
           </button>
         </div>
 
         {adding && (
-          <form
-            onSubmit={handleAddItem}
-            className="space-y-3 rounded-lg border border-slate-300 bg-white p-4 text-sm shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">Add a requirement, constraint or decision</h3>
-            <p className="text-xs text-slate-600">
-              Items you add are labelled &ldquo;Added by you&rdquo; and have no client quote.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="text-xs font-medium text-slate-700">Title</span>
-                <input
-                  type="text"
-                  required
-                  value={newItem.title}
-                  onChange={(e) => setNewItem({ ...newItem, title: e.target.value })}
-                  placeholder="e.g. Email notifications"
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-medium text-slate-700">Status</span>
-                <select
-                  value={newItem.status}
-                  onChange={(e) => setNewItem({ ...newItem, status: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-                >
-                  <option value="confirmed">Confirmed</option>
-                  <option value="unclear">Unclear</option>
-                  <option value="missing">Missing</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs font-medium text-slate-700">Kind</span>
-                <select
-                  value={newItem.kind}
-                  onChange={(e) => setNewItem({ ...newItem, kind: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
-                >
-                  <option value="requirement">Requirement</option>
-                  <option value="constraint">Constraint</option>
-                  <option value="decision">Decision</option>
-                </select>
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-xs font-medium text-slate-700">Explanation</span>
-                <textarea
-                  rows={2}
-                  value={newItem.description}
-                  onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-                />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-xs font-medium text-slate-700">Reason (optional)</span>
-                <input
-                  type="text"
-                  value={newItem.reason}
-                  onChange={(e) => setNewItem({ ...newItem, reason: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-                />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="text-xs font-medium text-slate-700">Client question (optional)</span>
-                <input
-                  type="text"
-                  value={newItem.questionText}
-                  onChange={(e) => setNewItem({ ...newItem, questionText: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5"
-                />
-              </label>
-            </div>
+          <form onSubmit={handleAddItem} className="panel space-y-3 p-4 text-sm">
+            <ItemFields values={newItem} onChange={setNewItem} />
             <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                className="cursor-pointer rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-              >
-                Save item
-              </button>
+              <button type="submit" className="btn-primary">Save item</button>
               <button
                 type="button"
                 onClick={() => {
                   setNewItem(BLANK_NEW_ITEM);
                   setAdding(false);
                 }}
-                className="cursor-pointer rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="btn"
               >
                 Cancel
               </button>
@@ -484,36 +318,23 @@ export default function XRayTab({ state, dispatch }) {
         )}
 
         {unclear.length === 0 && missing.length === 0 && contradictions.length === 0 && (
-          <p className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          <p className="text-sm text-slate-700">
             Nothing unclear found. Check the original message yourself before relying on this.
           </p>
         )}
 
-        {GROUPS.map((group) => {
-          const list =
-            group.status === "confirmed"
-              ? confirmed
-              : group.status === "unclear"
-              ? unclear
-              : missing;
-          if (list.length === 0 && !group.emptyText) return null;
+        {GROUPS.map(({ status, title, subtitle, emptyText }) => {
+          const list = lists[status];
+          if (list.length === 0 && !emptyText) return null;
           return (
-            <section key={group.status} className="space-y-3">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">
-                  {group.title}{" "}
-                  <span className="font-normal text-slate-500">({list.length})</span>
-                </h3>
-                <p className="text-xs text-slate-600">{group.subtitle}</p>
-              </div>
+            <section key={status}>
+              <SectionTitle id={`xray-${status}`} status={status} title={title} count={list.length} note={subtitle} />
               {list.length === 0 ? (
-                <p className="rounded border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-500">
-                  {group.emptyText}
-                </p>
+                <p className="text-sm text-slate-700">{emptyText}</p>
               ) : (
-                <div className="space-y-3">
+                <ul className="panel divide-y divide-slate-200 overflow-hidden">
                   {list.map((item) => (
-                    <XRayItemCard
+                    <XRayItem
                       key={item.id}
                       item={item}
                       isSelected={state.selectedNodeId === item.id}
@@ -521,100 +342,58 @@ export default function XRayTab({ state, dispatch }) {
                       dispatch={dispatch}
                     />
                   ))}
-                </div>
+                </ul>
               )}
             </section>
           );
         })}
 
         {contradictions.length > 0 && (
-          <section className="space-y-3">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Contradictions{" "}
-                <span className="font-normal text-slate-500">({contradictions.length})</span>
-              </h3>
-              <p className="text-xs text-slate-600">
-                Statements that conflict with each other. Neither side is chosen for you.
-              </p>
-            </div>
-            <div className="space-y-3">
+          <section>
+            <SectionTitle id="xray-contradictions" title="Contradictions" count={contradictions.length} note="These statements conflict. Neither side is chosen for you." />
+            <ul className="panel divide-y divide-slate-200">
               {contradictions.map((c) => (
-                <article
-                  key={c.id}
-                  className="space-y-2.5 rounded-lg border border-rose-300 bg-white p-4 text-sm"
-                >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <TagPill tone="warning">Contradiction</TagPill>
-                    <PriorityBadge priority={c.question.priority} />
-                  </div>
-                  <p className="break-words text-slate-800">{c.explanation}</p>
-                  {c.quotes.length > 0 && (
-                    <div className="space-y-1.5">
-                      {c.quotes.map((quote, idx) => (
-                        <blockquote
-                          key={idx}
-                          className="break-words rounded border-l-2 border-rose-400 bg-rose-50 px-3 py-1.5 italic text-slate-800"
-                        >
-                          “{quote}”
-                        </blockquote>
-                      ))}
-                    </div>
-                  )}
-                  <p className="break-words text-slate-700">
-                    <span className="font-medium">Question:</span> {c.question.text}
+                <li key={c.id} className="space-y-2 p-4 text-sm leading-6">
+                  {c.quotes.map((quote, n) => <blockquote key={n} className="quote">“{quote}”</blockquote>)}
+                  <p className="break-words text-slate-700">{c.explanation}</p>
+                  <p className="break-words">
+                    <span className="font-medium">Question:</span> {c.question.text} <PriorityBadge priority={c.question.priority} />
                   </p>
                   {c.answer && (
-                    <div className="break-words rounded border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-950">
-                      <span className="font-medium">Client answer (recorded by you):</span>{" "}
-                      {c.answer}
-                    </div>
+                    <p className="break-words text-teal-900">
+                      <span className="font-medium">Client answer (recorded by you):</span> {c.answer}
+                    </p>
                   )}
-                </article>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {exclusions.length > 0 && (
-          <section className="space-y-3">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Exclusions{" "}
-                <span className="font-normal text-slate-500">({exclusions.length})</span>
-              </h3>
-              <p className="text-xs text-slate-600">
-                Things the client explicitly said they do not want.
-              </p>
-            </div>
-            <div className="space-y-2">
-              {exclusions.map((ex, idx) => (
-                <article
-                  key={idx}
-                  className="rounded-lg border border-slate-300 bg-white p-3.5 text-sm"
-                >
-                  <p className="break-words font-semibold text-slate-900">{ex.title}</p>
-                  {ex.quote && (
-                    <blockquote className="mt-1.5 break-words rounded border-l-2 border-slate-400 bg-slate-50 px-3 py-1.5 italic text-slate-700">
-                      “{ex.quote}”
-                    </blockquote>
-                  )}
-                </article>
+          <section>
+            <SectionTitle title="Exclusions" count={exclusions.length} note="The client said they do not want these." />
+            <ul className="panel divide-y divide-slate-200">
+              {exclusions.map((ex, n) => (
+                <li key={n} className="p-4">
+                  <p className="font-semibold break-words">{ex.title}</p>
+                  {ex.quote && <blockquote className="quote mt-1">“{ex.quote}”</blockquote>}
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {acceptedSimCount > 0 && (
-          <p className="rounded-lg border border-violet-300 bg-violet-50 px-4 py-3 text-sm text-violet-950">
-            <strong>{acceptedSimCount} simulated items</strong> are added to your draft as{" "}
-            <strong>To be confirmed</strong>. They stay separate from Confirmed scope. View or remove them in the Simulator tab.
+          <p className="text-sm text-slate-700">
+            {acceptedSimCount} simulated items are in your draft as <strong>To be confirmed</strong>. You can remove them in the Simulator tab.
           </p>
         )}
       </div>
 
       {state.selectedNodeId && (
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        // Small screens: a panel fixed to the bottom, so it is visible wherever the user tapped.
+        <div className="fixed inset-x-0 bottom-0 z-10 max-h-[60vh] overflow-y-auto shadow-[0_-4px_16px_rgb(15_23_42/0.15)] lg:sticky lg:inset-x-auto lg:top-4 lg:bottom-auto lg:max-h-[calc(100vh-2rem)] lg:self-start lg:shadow-none">
           <InspectorPanel state={state} dispatch={dispatch} />
         </div>
       )}

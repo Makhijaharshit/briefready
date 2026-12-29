@@ -22,9 +22,9 @@ export default function CopyButton({ label, text }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-y-2">
         <button type="button" onClick={copyText} className="btn-primary">{label}</button>
-        <p role="status" className="text-sm text-gray-700">
+        <p role="status" className="text-sm text-slate-700 not-empty:ml-3">
           {lastCopy && (lastCopy.ok ? "Copied." : "Could not copy automatically. Copy the selected text below.")}
         </p>
       </div>

@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand: #0f766e; /* actions and settled things */
+  --color-brand-dark: #115e59;
+  --font-quote: ui-serif, "Iowan Old Style", Georgia, serif; /* only for the client's own words */
+}
+
 @layer base {
   html {
-    background-color: #f8fafc;
+    background-color: #f3f6f6;
     color: #0f172a;
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
@@ -12,24 +18,47 @@
     min-height: 100vh;
   }
 
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible,
   summary:focus-visible {
-    outline: 2px solid #0f172a;
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--color-brand);
   }
 }
 
 @layer components {
+  .btn,
+  .btn-primary,
+  .btn-quiet {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11;
+  }
   .btn {
-    @apply cursor-pointer rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50;
   }
   .btn-primary {
-    @apply cursor-pointer rounded bg-black px-4 py-2 text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply bg-brand text-white hover:bg-brand-dark;
+  }
+  .btn-quiet {
+    @apply text-slate-700 hover:bg-slate-100 hover:text-slate-900;
   }
   .field {
-    @apply mt-1 block w-full rounded border border-gray-400 bg-white p-2;
+    @apply mt-1 block min-h-9 w-full rounded-md border border-slate-400 bg-white px-2.5 py-1.5 text-base font-normal text-slate-900 placeholder:text-slate-500 disabled:bg-slate-100 sm:text-sm pointer-coarse:min-h-11;
+  }
+  .panel {
+    @apply rounded-lg border border-slate-200 bg-white;
+  }
+  .quote {
+    @apply font-quote text-base break-words text-slate-900;
   }
 }

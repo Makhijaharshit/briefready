@@ -1,48 +1,49 @@
-import { useState } from "react";
 import { acceptedItems, getOpenQuestions, questionsToText } from "../../../shared/brief.js";
+import { PriorityBadge, StatusBadge } from "../components/Badges.jsx";
 import CopyButton from "../components/CopyButton.jsx";
-
-const PRIORITY = { high: "High priority", medium: "Medium priority", low: "Low priority" };
 
 export default function QuestionsTab({ state, dispatch }) {
   const { analysis } = state;
-  if (!analysis) return <p className="text-gray-600">Analyse a request first. Questions for the client will appear here.</p>;
-
   const open = getOpenQuestions(state);
   const answered = [...analysis.items, ...acceptedItems(state), ...analysis.contradictions].filter((entry) => entry.answer);
   const setAnswer = (id, answer) => dispatch({ type: "SET_ANSWER", id, answer });
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="space-y-8">
       <section>
-        <h2 className="text-lg font-semibold">Open questions (<span role="status">{open.length}</span>)</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Open questions (<span role="status">{open.length}</span>)</h2>
+          {open.length > 0 && <CopyButton label="Copy questions" text={questionsToText(open)} />}
+        </div>
         {open.length === 0 ? (
-          <p className="mt-2 text-gray-700">No open questions. Check the original message yourself before relying on this.</p>
+          <p className="mt-2 text-sm text-slate-700">No open questions. Check the original message yourself before relying on this.</p>
         ) : (
-          <>
-            <div className="mt-3"><CopyButton label="Copy questions" text={questionsToText(open)} /></div>
-            <ol className="mt-4 space-y-3">
-              {open.map((entry) => <OpenQuestion key={entry.id} entry={entry} onSave={(answer) => setAnswer(entry.id, answer)} />)}
-            </ol>
-          </>
+          <ol className="panel mt-3 divide-y divide-slate-200">
+            {open.map((entry) => (
+              <OpenQuestion
+                key={entry.id}
+                entry={entry}
+                answer={state.answerDrafts[entry.id] ?? ""}
+                onType={(text) => dispatch({ type: "DRAFT_ANSWER", id: entry.id, text })}
+                onSave={(answer) => setAnswer(entry.id, answer)}
+              />
+            ))}
+          </ol>
         )}
       </section>
 
       {answered.length > 0 && (
         <section>
           <h2 className="text-lg font-semibold">Answered ({answered.length})</h2>
-          <ul className="mt-3 space-y-3">
+          <ul className="panel mt-3 divide-y divide-slate-200">
             {answered.map((entry) => (
-              <li key={entry.id} className="rounded border border-gray-300 p-4">
-                <Topic entry={entry} />
-                {entry.question && <p className="break-words">{entry.question.text}</p>}
-                <p className="mt-2 break-words"><strong>Client's answer:</strong> {entry.answer} (recorded by you)</p>
-                <button
-                  type="button"
-                  className="btn mt-3"
-                  aria-label={`Clear answer: ${topicOf(entry)}`}
-                  onClick={() => setAnswer(entry.id, null)}
-                >
+              <li key={entry.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
+                <div className="min-w-0 flex-1 basis-72">
+                  <Topic entry={entry} />
+                  {entry.question && <p className="break-words">{entry.question.text}</p>}
+                  <p className="mt-1 text-sm break-words text-teal-900"><strong>Client's answer:</strong> {entry.answer} (recorded by you)</p>
+                </div>
+                <button type="button" className="btn" aria-label={`Clear answer: ${topicOf(entry)}`} onClick={() => setAnswer(entry.id, null)}>
                   Clear answer
                 </button>
               </li>
@@ -54,29 +55,28 @@ export default function QuestionsTab({ state, dispatch }) {
   );
 }
 
-function OpenQuestion({ entry, onSave }) {
-  const [answer, setAnswer] = useState("");
+function OpenQuestion({ entry, answer, onType, onSave }) {
   const { text, priority, reason } = entry.question;
 
   return (
-    <li className="rounded border border-gray-300 p-4">
-      <Topic entry={entry}>
-        <span className="rounded border border-gray-400 px-2 py-0.5 text-xs">{PRIORITY[priority]}</span>
-      </Topic>
-      <p className="font-semibold break-words">{text}</p>
-      {reason && <p className="mt-1 text-sm text-gray-700"><strong>Why ask:</strong> {reason}</p>}
+    <li className="grid gap-x-8 gap-y-3 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div>
+        <Topic entry={entry}><PriorityBadge priority={priority} /></Topic>
+        <p className="font-semibold break-words">{text}</p>
+        {reason && <p className="mt-1 text-sm leading-6 break-words text-slate-700"><span className="font-medium text-slate-900">Why ask:</span> {reason}</p>}
+      </div>
       <form
-        className="mt-3 flex flex-wrap items-end gap-2"
+        className="flex items-end gap-2 self-start"
         onSubmit={(event) => {
           event.preventDefault();
           onSave(answer);
         }}
       >
-        <label className="min-w-0 flex-1 basis-52 text-sm">
+        <label className="min-w-0 flex-1 text-sm font-medium">
           Client's answer
-          <input aria-label={`Client's answer: ${text}`} value={answer} onChange={(e) => setAnswer(e.target.value)} className="field" />
+          <input aria-label={`Client's answer: ${text}`} value={answer} onChange={(e) => onType(e.target.value)} className="field" />
         </label>
-        <button type="submit" disabled={!answer.trim()} className="btn py-2">Save answer</button>
+        <button type="submit" disabled={!answer.trim()} className="btn">Save answer</button>
       </form>
     </li>
   );
@@ -87,9 +87,9 @@ const topicOf = (entry) => entry.title ?? "Contradiction";
 
 function Topic({ entry, children }) {
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-gray-700">
+    <div className="mb-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
       <span className="break-words">{topicOf(entry)}</span>
-      {entry.status === "proposed" && <span className="rounded border border-gray-400 px-2 py-0.5 text-xs">To be confirmed</span>}
+      {entry.status === "proposed" && <StatusBadge status="proposed" />}
       {children}
     </div>
   );
