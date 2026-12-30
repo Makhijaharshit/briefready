@@ -35,15 +35,22 @@ export default function QuestionsTab({ state, dispatch }) {
         {open.length > 0 ? `${open.length} ${open.length === 1 ? "question" : "questions"} to send the client` : "No open questions"}
       </ScreenHeading>
 
-      {open.length > 0
-        ? <CopyButton label="Copy questions" text={questionsToText(open)} />
-        : <p>Check the original message yourself before relying on this.</p>}
+      <div className="sheet flex flex-wrap items-center justify-between gap-4 p-5 md:p-6">
+        <div className="space-y-1">
+          <p className="eyebrow">Client follow-up</p>
+          <p className="text-ink-soft">{open.length > 0 ? "Copy the questions or record answers as they arrive." : "Check the original message yourself before relying on this."}</p>
+        </div>
+        {open.length > 0 && <CopyButton label="Copy questions" text={questionsToText(open)} />}
+      </div>
 
       {PRIORITIES.map(([priority, title]) => {
         const group = open.filter((entry) => entry.question.priority === priority);
         return group.length > 0 && (
-          <section key={priority} aria-labelledby={`${priority}-heading`}>
-            <h2 id={`${priority}-heading`} className="section-title border-b border-rule pb-3">{title}</h2>
+          <section key={priority} aria-labelledby={`${priority}-heading`} className="sheet p-5 md:px-7 md:py-6">
+            <div className="flex items-center justify-between gap-3 border-b border-rule pb-3">
+              <h2 id={`${priority}-heading`} className="section-title">{title}</h2>
+              <span className="sample-pill">{group.length} open</span>
+            </div>
             <ol start={open.indexOf(group[0]) + 1} className="divide-y divide-rule">
               {group.map((entry) => (
                 <li key={entry.id} className="grid gap-x-8 gap-y-4 py-5 lg:grid-cols-[minmax(0,1fr)_440px]">
@@ -67,7 +74,7 @@ export default function QuestionsTab({ state, dispatch }) {
       })}
 
       {answered.length > 0 && (
-        <section aria-labelledby="answered-heading">
+        <section aria-labelledby="answered-heading" className="sheet p-5 md:px-7 md:py-6">
           <h2 id="answered-heading" className="section-title border-b border-rule pb-3">Answered ({answered.length})</h2>
           <ul className="divide-y divide-rule">
             {answered.map((entry) => (

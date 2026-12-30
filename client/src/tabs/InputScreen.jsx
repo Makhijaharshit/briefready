@@ -3,6 +3,7 @@ import { looksLikeProject } from "../../../shared/looksLikeProject.js";
 import { analyzeRequest } from "../api.js";
 import { WaitingSteps } from "../components/AnalysisSteps.jsx";
 import AnnotatedMessage from "../components/AnnotatedMessage.jsx";
+import Brand from "../components/Brand.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import Dialog from "../components/Dialog.jsx";
 import MessageBox, { MAX_CHARS, MIN_CHARS } from "../components/MessageBox.jsx";
@@ -101,35 +102,49 @@ export default function InputScreen({ state, dispatch }) {
 
   return (
     <>
-      <header className="page flex min-h-16 flex-wrap items-center justify-between gap-x-6 pt-2">
-        <p className="text-xl font-bold tracking-[-0.01em]">BriefReady</p>
-        <div className="flex flex-wrap gap-x-6">
-          {state.analysis && !loading && <a href="#x-ray" className="btn-quiet">Back to your result</a>}
-          <button type="button" disabled={loading} onClick={viewSample} className="btn-quiet">See a sample result</button>
+      <header className="border-b border-rule bg-paper/80">
+        <div className="page flex min-h-18 flex-wrap items-center justify-between gap-x-6">
+          <Brand />
+          <div className="flex flex-wrap gap-x-6">
+            {state.analysis && !loading && <a href="#x-ray" className="btn-quiet">Back to your result</a>}
+            <button type="button" disabled={loading} onClick={viewSample} className="btn-quiet">See a sample result</button>
+          </div>
         </div>
       </header>
 
-      <main className="page space-y-10 pt-8 pb-16 md:pt-10">
+      <main className="page space-y-8 pt-10 pb-16 md:space-y-12 md:pt-16">
         <div className="space-y-4">
-          <h1 className="max-w-[900px] text-[clamp(38px,5vw,64px)] leading-[1.04] font-bold tracking-[-0.03em]">Project briefs from messy client messages.</h1>
-          <p className="max-w-[640px] text-[20px] text-ink-soft">
+          <p className="eyebrow">Client scope workspace</p>
+          <h1 className="hero-title">Project briefs from messy client messages.</h1>
+          <p className="max-w-[680px] text-[19px] leading-relaxed text-ink-soft md:text-[21px]">
             Paste the message before you quote. BriefReady marks what the client said, what is vague and what is missing, then gives you the questions to send back.
           </p>
+          <div className="flex flex-wrap gap-2 pt-1" aria-label="Workflow">
+            {["Analyse", "Review", "Answer", "Copy brief"].map((step, index) => (
+              <span key={step} className="step-chip"><span className="font-bold text-accent" aria-hidden="true">0{index + 1}</span>{step}</span>
+            ))}
+          </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <form onSubmit={submit} className="sheet min-w-0 space-y-4 p-5 md:p-6">
-            <label htmlFor="message" className="section-title block">Client's message</label>
+        <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <form onSubmit={submit} className="sheet min-w-0 space-y-4 p-5 md:p-7">
+            <div className="space-y-1">
+              <p className="eyebrow">Step 01</p>
+              <label htmlFor="message" className="section-title block">Client's message</label>
+            </div>
             <MessageBox value={text} onChange={type} loading={loading} showProblem={tried} />
             <p id="message-privacy" className="note">
               Your text is sent to an external AI service, which may keep it or use it to improve its products. Remove names, contact details and confidential information. BriefReady does not store it on our server.
             </p>
           </form>
 
-          <section aria-label={loading ? "Progress" : "Example"} className="min-w-0 rounded-sheet border border-edge p-5 md:p-6">
+          <section aria-label={loading ? "Progress" : "Example"} className="hero-panel">
             {loading ? <WaitingSteps /> : (
               <div className="flex h-full flex-col justify-between gap-6">
-                <h2 className="section-title">What you get back</h2>
+                <div className="space-y-1">
+                  <p className="eyebrow">Preview</p>
+                  <h2 className="section-title">What you get back</h2>
+                </div>
                 <AnnotatedMessage message={EXAMPLE.message} items={EXAMPLE.items} className="text-[26px] max-sm:text-[22px]" />
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-3.5 text-base">
                   {EXAMPLE.notes.map(([status, note]) => (

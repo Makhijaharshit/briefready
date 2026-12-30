@@ -11,6 +11,9 @@
   --color-rule: #d5dce8;     /* dividers only */
   --color-edge: #76839d;     /* input and button outlines */
   --color-focus: #2445d8;    /* keyboard focus only */
+  --color-accent: var(--color-ink);
+  --color-accent-soft: var(--color-ground);
+  --color-accent-ink: var(--color-ink);
 
   /* Status: one meaning each, never decoration */
   --color-said: #cfddff;       /* confirmed: highlight */
@@ -27,7 +30,7 @@
 
   --radius-mark: 4px;     /* highlighted phrase */
   --radius-control: 10px; /* buttons, inputs, dashed boxes */
-  --radius-sheet: 16px;   /* large white areas */
+  --radius-sheet: 20px;   /* large white areas */
 }
 
 @layer base {
@@ -35,6 +38,7 @@
     background-color: var(--color-ground);
     color: var(--color-ink);
     font-size: 16px;
+    scroll-padding-top: 6rem;
   }
 
   body {
@@ -85,13 +89,15 @@
   .btn,
   .btn-primary,
   .btn-quiet {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control text-base font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control text-base font-medium transition-[background-color,border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn {
-    @apply border border-edge bg-paper px-4 text-ink enabled:hover:border-ink enabled:active:bg-ground;
+    @apply border border-rule bg-paper px-4 text-ink enabled:hover:border-edge enabled:hover:bg-ground enabled:active:bg-ground;
+    box-shadow: 0 1px 2px rgb(25 37 65 / 0.05);
   }
   .btn-primary {
-    @apply bg-ink px-5 font-semibold text-paper enabled:hover:bg-ink-soft enabled:active:bg-ink-mute;
+    @apply bg-accent px-5 font-semibold text-paper enabled:hover:bg-accent-ink enabled:active:translate-y-px;
+    box-shadow: 0 3px 8px rgb(20 33 61 / 0.14);
   }
   .btn-quiet {
     @apply text-ink underline decoration-edge underline-offset-4 enabled:hover:decoration-ink enabled:active:text-ink-mute;
@@ -105,6 +111,73 @@
   }
   .sheet {
     @apply rounded-sheet bg-paper;
+    box-shadow: 0 1px 2px rgb(25 37 65 / 0.04), 0 8px 28px rgb(25 37 65 / 0.045);
+  }
+
+  .workspace-header {
+    @apply sticky top-0 z-30 border-b border-rule bg-paper/95 backdrop-blur-md;
+    box-shadow: 0 2px 12px rgb(25 37 65 / 0.04);
+  }
+  .brand {
+    @apply inline-flex min-h-11 shrink-0 items-center gap-2.5 text-xl font-bold tracking-[-0.035em] text-ink;
+  }
+  .brand-mark {
+    @apply flex size-9 items-center justify-center rounded-[11px] bg-accent text-paper;
+    box-shadow: 0 3px 8px rgb(20 33 61 / 0.14);
+  }
+  .tab-nav {
+    @apply flex min-w-0 items-center gap-1 overflow-x-auto py-2 [scrollbar-width:none];
+  }
+  .tab-link {
+    @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control px-3 text-[15px] font-semibold whitespace-nowrap text-ink-soft transition-[background-color,color] duration-150 hover:bg-ground hover:text-ink;
+  }
+  .tab-link[aria-current="page"] {
+    @apply bg-ink text-paper;
+  }
+  .tab-number {
+    @apply text-[12px] font-semibold text-ink-mute tabular-nums max-lg:hidden;
+  }
+  .tab-link[aria-current="page"] .tab-number { @apply text-paper/75; }
+  .eyebrow {
+    @apply text-[12px] font-bold tracking-[0.12em] text-accent-ink uppercase break-words;
+  }
+  .screen-heading {
+    @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-rule pb-6;
+  }
+  .sample-pill {
+    @apply inline-flex items-center rounded-full bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent-ink;
+  }
+  .text-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 font-medium text-accent-ink underline decoration-accent/40 underline-offset-4 hover:decoration-accent;
+  }
+  .hero-title {
+    @apply max-w-[800px] text-[clamp(38px,5.3vw,68px)] leading-[1.04] font-bold tracking-[-0.045em] text-ink;
+  }
+  .hero-panel {
+    @apply min-w-0 rounded-sheet border border-rule bg-paper/65 p-5 md:p-7;
+  }
+  .step-chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-rule bg-paper/80 px-3 py-1.5 text-[14px] font-medium text-ink-soft;
+  }
+  .screen-content {
+    animation: screen-enter 180ms ease-out;
+  }
+  .next-step {
+    @apply flex flex-wrap items-center justify-between gap-3 rounded-sheet border border-rule bg-paper/70 px-5 py-4;
+  }
+  .brief-sidebar { top: 5.5rem; }
+  .detail-panel {
+    top: 5.5rem;
+    max-height: calc(100vh - 6.5rem);
+  }
+  @media (max-width: 1023px) {
+    .detail-panel {
+      top: auto;
+      max-height: 60vh;
+    }
+  }
+  @media (max-width: 767px) {
+    .brief-sidebar { top: 8.5rem; }
   }
 
   /* A highlighted phrase. "clone" keeps each line's highlight tidy when the phrase wraps. */
@@ -120,13 +193,11 @@
   a.mark:focus-visible { outline: 3px solid var(--color-focus); }
   a.mark[aria-current="true"] { box-shadow: 0 0 0 2px var(--color-ink); }
 
-  /* Shown on hover or keyboard focus. Touch screens have no hover, so there it is always visible. */
-  @media (hover: hover) {
-    .reveal { opacity: 0; }
-    .reveal:focus-visible,
-    section:hover .reveal,
-    .reveal[aria-expanded="true"] { opacity: 1; }
-  }
+}
+
+@keyframes screen-enter {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -134,4 +205,10 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+@media (max-width: 767px) {
+  html { scroll-padding-top: 8.5rem; }
+  .tab-nav { margin-inline: -1rem; padding-inline: 1rem; }
+  .tab-link { min-height: 40px; }
 }

@@ -23,9 +23,10 @@ export default function ImpactGraph({ nodes, edges, selectedId, affected, upstre
 
   // Labels are 14 px, so a zoom of 0.9 or more keeps them above 12 px.
   const neighbours = edges.filter((e) => e.source === selectedId || e.target === selectedId).flatMap((e) => [e.source, e.target]);
+  const compact = window.matchMedia("(max-width: 767px)").matches;
   const focus = {
     nodes: [...new Set([selectedId, ...neighbours])].filter(Boolean).map((id) => ({ id })),
-    minZoom: selectedId ? 0.9 : 0.2,
+    minZoom: selectedId ? (compact ? 0.55 : 0.9) : 0.2,
     maxZoom: 1.1,
   };
 
@@ -76,7 +77,7 @@ export default function ImpactGraph({ nodes, edges, selectedId, affected, upstre
   }
 
   return (
-    <div className="sheet h-[560px] overflow-hidden" onKeyDown={handleKey}>
+    <div className="sheet h-[420px] overflow-hidden md:h-[560px]" onKeyDown={handleKey}>
       <ReactFlow nodes={flowNodes} edges={flowEdges} onNodesChange={onNodesChange} onNodeClick={(_, n) => onSelect(n.id)} onInit={setFlow}
         fitView fitViewOptions={focus} minZoom={0.2} selectNodesOnDrag={false} edgesFocusable={false} deleteKeyCode={null}
         style={{ colorScheme: "light" }} /* the app has no dark mode; without this the graph follows the computer's */>
