@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
+import { getOpenQuestions } from "../../shared/brief.js";
 import { checkHealth } from "./api.js";
-import { useAppState } from "./state.js";
+import { ResultSteps } from "./components/AnalysisSteps.jsx";
+import ConfirmDialog from "./components/ConfirmDialog.jsx";
+import SlideTabs from "./components/SlideTabs.jsx";
+import { hasUserEdits, useAppState } from "./state.js";
 import InputScreen from "./tabs/InputScreen.jsx";
 import XRayTab from "./tabs/XRayTab.jsx";
 import QuestionsTab from "./tabs/QuestionsTab.jsx";
@@ -9,79 +13,84 @@ import SimulatorTab from "./tabs/SimulatorTab.jsx";
 import BriefTab from "./tabs/BriefTab.jsx";
 
 const TABS = [
-  { name: "X-Ray", Tab: XRayTab },
-  { name: "Questions", Tab: QuestionsTab },
-  { name: "Impact", Tab: ImpactTab },
-  { name: "Simulator", Tab: SimulatorTab },
-  { name: "Brief", Tab: BriefTab },
+  { slug: "x-ray", name: "X-Ray", Tab: XRayTab },
+  { slug: "questions", name: "Questions", Tab: QuestionsTab },
+  { slug: "impact", name: "Impact", Tab: ImpactTab },
+  { slug: "simulator", name: "Simulator", Tab: SimulatorTab },
+  { slug: "brief", name: "Brief", Tab: BriefTab },
 ];
-
-// The open tab lives in the URL (for example #questions), so refresh and Back keep it.
-const slug = (name) => name.toLowerCase();
-const tabFromUrl = () => TABS.find((t) => `#${slug(t.name)}` === location.hash) ?? TABS[0];
 
 export default function App() {
   const [state, dispatch] = useAppState();
-  const [active, setActive] = useState(tabFromUrl);
+  // The open screen lives in the URL (for example #questions), so refresh and Back keep it.
+  const [hash, setHash] = useState(location.hash);
   const [serverDown, setServerDown] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
 
   useEffect(() => {
     checkHealth().catch(() => setServerDown(true));
-    const onHashChange = () => setActive(tabFromUrl());
+    const onHashChange = () => {
+      setHash(location.hash);
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  const { Tab } = active;
+  const serverMessage = (
+    <p role="status" className="page text-base font-medium text-gap-ink not-empty:py-3">
+      {serverDown && "Cannot reach the server. New messages may fail."}
+    </p>
+  );
+
+  if (!state.analysis || hash === "#home") {
+    return (
+      <>
+        {serverMessage}
+        <InputScreen state={state} dispatch={dispatch} />
+      </>
+    );
+  }
+
+  const { slug, Tab } = TABS.find((t) => `#${t.slug}` === hash) ?? TABS[0];
+  const openCount = getOpenQuestions(state).length;
+  const tabs = TABS.map((t) => (t.slug === "questions" && openCount > 0 ? { ...t, name: `Questions ${openCount}` } : t));
+
+  function newMessage() {
+    if (hasUserEdits(state)) setConfirmNew(true);
+    else location.hash = "home";
+  }
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 text-brand">
-              <rect width="24" height="24" rx="5" fill="currentColor" />
-              <path d="M6 8h12M6 12h8" stroke="white" strokeWidth="2" />
-              <path d="M6 16h10" stroke="white" strokeWidth="2" strokeDasharray="2 2" />
-            </svg>
-            BriefReady
-          </h1>
-          <p role="status" className="text-sm text-red-800">
-            {serverDown && "Cannot reach the server. New requests may fail."}
-          </p>
+      <header className="bg-paper">
+        <div className="page flex min-h-16 flex-wrap items-center gap-x-4 max-md:pb-2 lg:gap-x-10">
+          <a href="#x-ray" className="flex min-h-11 items-center text-xl font-bold tracking-[-0.01em]">BriefReady</a>
+          <div className="min-w-0 max-md:order-last max-md:basis-full md:flex-1">
+            <SlideTabs tabs={tabs} active={slug} />
+          </div>
+          <button type="button" onClick={newMessage} className="btn-quiet max-md:my-2 max-md:ml-auto">New message</button>
         </div>
       </header>
+      {serverMessage}
 
-      <div className="mx-auto max-w-6xl px-4 pb-12">
-        {!state.analysis && (
-          <h2 className="mt-8 max-w-2xl text-2xl leading-tight font-semibold sm:mt-12 sm:text-3xl">
-            Paste a client message to see what is confirmed, what is unclear and what to ask.
-          </h2>
-        )}
+      <main className="page space-y-8 pt-8 pb-14">
+        <Tab state={state} dispatch={dispatch} />
+        <ResultSteps analysis={state.analysis} />
+      </main>
 
-        <InputScreen state={state} dispatch={dispatch} />
-
-        {state.analysis && (
-          <>
-            <nav aria-label="Project views" className="mt-4 flex overflow-x-auto border-b border-slate-300 sm:gap-1">
-              {TABS.map(({ name }) => (
-                <a
-                  key={name}
-                  href={`#${slug(name)}`}
-                  aria-current={name === active.name ? "page" : undefined}
-                  className="border-b-2 border-transparent px-2 py-3 text-sm font-medium whitespace-nowrap text-slate-600 -outline-offset-2 hover:text-slate-900 aria-[current=page]:border-brand aria-[current=page]:text-brand sm:px-3 sm:text-base"
-                >
-                  {name}
-                </a>
-              ))}
-            </nav>
-
-            <main className="py-5">
-              <Tab state={state} dispatch={dispatch} />
-            </main>
-          </>
-        )}
-      </div>
+      {confirmNew && (
+        <ConfirmDialog
+          title="Start a new message?"
+          confirmLabel="Start new message"
+          onCancel={() => setConfirmNew(false)}
+          onConfirm={() => {
+            setConfirmNew(false);
+            dispatch({ type: "RESET" });
+            location.hash = "home";
+          }}
+        />
+      )}
     </>
   );
 }

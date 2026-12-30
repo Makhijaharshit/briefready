@@ -1,222 +1,147 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { analyzeRequest } from "../api.js";
+import { WaitingSteps } from "../components/AnalysisSteps.jsx";
+import AnnotatedMessage from "../components/AnnotatedMessage.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import MessageBox, { MAX_CHARS, MIN_CHARS } from "../components/MessageBox.jsx";
+import StatusLabel from "../components/StatusLabel.jsx";
 import sample from "../sample.json";
 import { hasUserEdits } from "../state.js";
 
-const MIN_CHARS = 20;
-const MAX_CHARS = 4000;
+const EXAMPLE = {
+  message: "Customers should be able to pay online. Add discounts and an admin panel. We need it in 15 days.",
+  items: [
+    { id: "pay", status: "confirmed", evidence: { quote: "pay online" } },
+    { id: "discounts", status: "unclear", evidence: { quote: "Add discounts" } },
+    { id: "deadline", status: "confirmed", evidence: { quote: "in 15 days" } },
+  ],
+  notes: [
+    ["confirmed", "They want online payment."],
+    ["unclear", "Coupon codes, sale prices or automatic discounts?"],
+    ["missing", "Nobody chose a payment gateway, and checkout can't be finished without one."],
+  ],
+};
 
 export default function InputScreen({ state, dispatch }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null); // { code, message }
-  const [editorOpen, setEditorOpen] = useState(!state.analysis);
-  const [originalOpen, setOriginalOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState(null); // "analyze" | "sample" | "reset"
+  const [error, setError] = useState(null);
+  const [tried, setTried] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null); // runs once the user agrees to lose their edits
+  // The box has its own text, so typing a new message never changes the analysed one.
+  const [text, setText] = useState(state.analysis ? "" : state.requestText);
 
-  // The box has its own text, so typing a new request never changes the analysed message.
-  const [text, setText] = useState(state.isSample ? "" : state.requestText);
-  const trimmedLength = text.trim().length;
-  const tooShort = trimmedLength > 0 && trimmedLength < MIN_CHARS;
-  const tooLong = trimmedLength > MAX_CHARS;
-  const cannotSubmit = loading || trimmedLength < MIN_CHARS || tooLong;
-  const showEditor = !state.analysis || editorOpen;
+  // Leaving this screen while waiting must not replace the open project later.
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => { onScreen.current = false; };
+  }, []);
 
-  async function runAnalyze() {
-    const trimmed = text.trim();
-    if (trimmed.length < MIN_CHARS || trimmed.length > MAX_CHARS) {
-      setError({
-        code: "INVALID_INPUT",
-        message: "Please enter a request between 20 and 4,000 characters.",
-      });
-      return;
-    }
+  function load(requestText, analysis, isSample) {
+    dispatch({ type: "LOAD_ANALYSIS", requestText, analysis, isSample });
+    location.hash = "x-ray";
+  }
 
+  async function analyse() {
+    const message = text.trim();
     setLoading(true);
     setError(null);
     try {
-      const analysis = await analyzeRequest(trimmed);
-      dispatch({
-        type: "LOAD_ANALYSIS",
-        requestText: trimmed,
-        analysis,
-        isSample: false,
-      });
-      setEditorOpen(false);
-      setOriginalOpen(false);
+      const analysis = await analyzeRequest(message);
+      if (onScreen.current) load(message, analysis, false);
     } catch (err) {
-      setError({
-        code: err.code ?? "AI_UNAVAILABLE",
-        message: err.message || "Could not analyse this request. Please try again.",
-      });
+      setError(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
     }
   }
 
-  function loadSample() {
-    setError(null);
-    dispatch({
-      type: "LOAD_ANALYSIS",
-      requestText: sample.requestText,
-      analysis: sample.analysis,
-      isSample: true,
-    });
-    setEditorOpen(false);
-    setOriginalOpen(false);
-  }
+  const askFirst = (action) => (hasUserEdits(state) ? setPendingAction(() => action) : action());
+  const viewSample = () => askFirst(() => load(sample.requestText, sample.analysis, true));
 
-  function resetAll() {
-    setError(null);
-    dispatch({ type: "RESET" });
-    if (text) dispatch({ type: "SET_TEXT", text });
-    setEditorOpen(true);
-    setOriginalOpen(false);
-  }
-
-  function requestAction(kind) {
-    if (hasUserEdits(state)) {
-      setPendingAction(kind);
-      return;
-    }
-    if (kind === "analyze") runAnalyze();
-    if (kind === "sample") loadSample();
-    if (kind === "reset") resetAll();
-  }
-
-  function confirmPendingAction() {
-    const kind = pendingAction;
-    setPendingAction(null);
-    if (kind === "analyze") runAnalyze();
-    if (kind === "sample") loadSample();
-    if (kind === "reset") resetAll();
-  }
-
-  function handleSubmit(event) {
+  function submit(event) {
     event.preventDefault();
-    if (cannotSubmit) return;
-    requestAction("analyze");
+    if (loading) return;
+    const { length } = text.trim();
+    setTried(true);
+    if (length < MIN_CHARS || length > MAX_CHARS) document.getElementById("message").focus();
+    else askFirst(analyse);
+  }
+
+  function type(value) {
+    setError(null);
+    setText(value);
+    // Before the first analysis, save the text so a refresh keeps it.
+    if (!state.analysis) dispatch({ type: "SET_TEXT", text: value });
   }
 
   return (
-    <section aria-label="Client request" className="mt-5 space-y-3">
-      {state.isSample && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg bg-amber-100 px-4 py-2 text-sm text-amber-950">
-          <p>
-            <strong className="font-semibold">Saved sample result.</strong> Not a live AI call.
+    <>
+      <header className="page flex min-h-16 flex-wrap items-center justify-between gap-x-6 pt-2">
+        <p className="text-xl font-bold tracking-[-0.01em]">BriefReady</p>
+        <div className="flex flex-wrap gap-x-6">
+          {state.analysis && !loading && <a href="#x-ray" className="btn-quiet">Back to your result</a>}
+          <button type="button" disabled={loading} onClick={viewSample} className="btn-quiet">See a sample result</button>
+        </div>
+      </header>
+
+      <main className="page space-y-10 pt-8 pb-16 md:pt-10">
+        <div className="space-y-4">
+          <h1 className="max-w-[900px] text-[clamp(38px,5vw,64px)] leading-[1.04] font-bold tracking-[-0.03em]">Project briefs from messy client messages.</h1>
+          <p className="max-w-[640px] text-[20px] text-ink-soft">
+            Paste the message before you quote. BriefReady marks what the client said, what is vague and what is missing, then gives you the questions to send back.
           </p>
-          <button type="button" onClick={() => setEditorOpen(true)} className="min-h-9 cursor-pointer font-medium underline hover:no-underline">
-            Paste your own request
-          </button>
         </div>
-      )}
 
-      {state.analysis && (
-        <div>
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0 flex-1 basis-80">
-              <h2 className="text-2xl font-semibold break-words">{state.analysis.project.title}</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 break-words text-slate-700">{state.analysis.project.summary}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" aria-expanded={originalOpen} onClick={() => setOriginalOpen((open) => !open)} className="btn">
-                {originalOpen ? "Hide original request" : "Show original request"}
-              </button>
-              <button type="button" aria-expanded={editorOpen} onClick={() => setEditorOpen((open) => !open)} className="btn">
-                {editorOpen ? "Hide input" : "New request"}
-              </button>
-              <button type="button" onClick={() => requestAction("reset")} className="btn-quiet">Clear</button>
-            </div>
-          </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <form onSubmit={submit} className="sheet min-w-0 space-y-4 p-5 md:p-6">
+            <label htmlFor="message" className="section-title block">Client's message</label>
+            <MessageBox value={text} onChange={type} loading={loading} showProblem={tried} />
+            {error && (
+              <div role="alert" className="space-y-3 rounded-control bg-blocked p-4 text-base">
+                <p className="font-semibold text-blocked-ink">Could not analyse the message</p>
+                <p className="break-words">{error} Your text is still in the box.</p>
+                <div className="flex flex-wrap gap-3">
+                  <button type="submit" className="btn">Try again</button>
+                  <button type="button" onClick={viewSample} className="btn">View saved sample result</button>
+                </div>
+              </div>
+            )}
+            <p id="message-privacy" className="note">
+              Your text is sent to an external AI service, which may keep it or use it to improve its products. Remove names, contact details and confidential information. BriefReady does not store it on our server.
+            </p>
+          </form>
 
-          {originalOpen && (
-            <div className="panel mt-3 p-4">
-              <p className="text-sm text-slate-600">
-                Original client message ({state.requestText.length.toLocaleString("en")} characters)
-              </p>
-              <p className="quote mt-1 max-w-3xl leading-7 whitespace-pre-wrap">{state.requestText}</p>
-            </div>
-          )}
+          <section aria-label={loading ? "Progress" : "Example"} className="min-w-0 rounded-sheet border border-edge p-5 md:p-6">
+            {loading ? <WaitingSteps /> : (
+              <div className="flex h-full flex-col justify-between gap-6">
+                <h2 className="section-title">What you get back</h2>
+                <AnnotatedMessage message={EXAMPLE.message} items={EXAMPLE.items} className="text-[26px] max-sm:text-[22px]" />
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-3.5 text-base">
+                  {EXAMPLE.notes.map(([status, note]) => (
+                    <div key={status} className="contents">
+                      <dt><StatusLabel status={status} /></dt>
+                      <dd>{note}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </section>
         </div>
-      )}
+      </main>
 
       {pendingAction && (
-        <div role="alertdialog" aria-labelledby="replace-confirm-title" className="rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
-          <p id="replace-confirm-title" className="font-semibold">
-            {pendingAction === "reset" ? "Clear your current workspace?" : "Replace your current analysis and edits?"}
-          </p>
-          <p className="mt-1">Your edits, answers, ticks and added items will be lost.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={confirmPendingAction} className="btn-primary bg-rose-700 hover:bg-rose-800">
-              {pendingAction === "reset" ? "Yes, clear everything" : "Yes, replace"}
-            </button>
-            <button type="button" onClick={() => setPendingAction(null)} className="btn">Keep my work</button>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Replace your current result?"
+          confirmLabel="Replace it"
+          onCancel={() => setPendingAction(null)}
+          onConfirm={() => {
+            setPendingAction(null);
+            pendingAction();
+          }}
+        />
       )}
-
-      {showEditor && (
-        <form onSubmit={handleSubmit} className="panel p-4 sm:p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <label htmlFor="client-request-input" className="text-sm font-semibold">Client request</label>
-            <span className={`text-sm tabular-nums ${tooLong || tooShort ? "font-medium text-rose-700" : "text-slate-600"}`}>
-              {trimmedLength.toLocaleString("en")} / {MAX_CHARS.toLocaleString("en")} characters
-            </span>
-          </div>
-
-          <textarea
-            id="client-request-input"
-            value={text}
-            onChange={(e) => {
-              setError(null);
-              setText(e.target.value);
-              // Before the first analysis, save the text so a refresh keeps it.
-              if (!state.analysis) dispatch({ type: "SET_TEXT", text: e.target.value });
-            }}
-            disabled={loading}
-            rows={6}
-            aria-describedby="request-privacy"
-            placeholder="English, Hindi or Hinglish"
-            className="field quote mt-2 p-3 leading-7 sm:text-base"
-          />
-
-          {(tooShort || tooLong) && (
-            <p className="mt-2 text-sm font-medium text-rose-700">
-              {tooShort
-                ? `Enter at least ${MIN_CHARS} characters (currently ${trimmedLength}).`
-                : `Keep the request under ${MAX_CHARS.toLocaleString("en")} characters.`}
-            </p>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={cannotSubmit} className="btn-primary px-4">
-              {loading ? "Reading the request…" : "Analyse request"}
-            </button>
-            <button type="button" disabled={loading} onClick={() => requestAction("sample")} className="btn">
-              View saved sample result
-            </button>
-            <span role="status" className="sr-only">{loading && "Reading the request…"}</span>
-          </div>
-
-          <p id="request-privacy" className="mt-4 max-w-3xl text-sm leading-6 text-slate-600">
-            Your text is sent to an external AI service, which may keep it or use it to improve its products. Remove names, contact details and confidential information. BriefReady does not store it on our server.
-          </p>
-
-          {error && (
-            <div role="alert" className="mt-4 rounded-md border border-rose-300 bg-rose-50 p-3 text-sm text-rose-950">
-              <p className="font-semibold">Could not analyse the request</p>
-              <p className="mt-0.5 break-words">{error.message} Your text is still in the box above.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" disabled={loading || trimmedLength < MIN_CHARS || tooLong} onClick={() => requestAction("analyze")} className="btn">
-                  Try again
-                </button>
-                <button type="button" disabled={loading} onClick={() => requestAction("sample")} className="btn">
-                  View saved sample result
-                </button>
-              </div>
-            </div>
-          )}
-        </form>
-      )}
-    </section>
+    </>
   );
 }

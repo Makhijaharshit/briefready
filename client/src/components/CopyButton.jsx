@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // React calls this when the box appears, so its text is ready to copy.
 function selectAll(box) {
@@ -8,8 +8,14 @@ function selectAll(box) {
 
 export default function CopyButton({ label, text }) {
   const [copy, setCopy] = useState(null); // { text, ok } of the last attempt
-  // Hide the message as soon as the text changes.
+  // Forget the attempt as soon as the text changes.
   const lastCopy = copy?.text === text ? copy : null;
+
+  useEffect(() => {
+    if (!copy?.ok) return;
+    const timer = setTimeout(() => setCopy(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copy]);
 
   async function copyText() {
     try {
@@ -22,14 +28,13 @@ export default function CopyButton({ label, text }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-y-2">
-        <button type="button" onClick={copyText} className="btn-primary">{label}</button>
-        <p role="status" className="text-sm text-slate-700 not-empty:ml-3">
-          {lastCopy && (lastCopy.ok ? "Copied." : "Could not copy automatically. Copy the selected text below.")}
-        </p>
-      </div>
+      <button type="button" onClick={copyText} className="btn-primary min-w-40">{lastCopy?.ok ? "Copied" : label}</button>
+      <p role="status" className="sr-only">{lastCopy?.ok && "Copied"}</p>
       {lastCopy && !lastCopy.ok && (
-        <textarea readOnly ref={selectAll} aria-label="Text to copy" value={text} rows={10} className="field mt-3 text-sm" />
+        <>
+          <p role="alert" className="note mt-3">Could not copy automatically. Copy the selected text below.</p>
+          <textarea readOnly ref={selectAll} aria-label="Text to copy" value={text} rows={6} className="field mt-2" />
+        </>
       )}
     </div>
   );
