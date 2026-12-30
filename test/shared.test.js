@@ -75,3 +75,21 @@ test("coupon preview is all proposed and leaves the analysis alone", () => {
   assert.ok(sim.items.every((i) => i.status === "proposed"));
   assert.deepEqual(sample.analysis, before);
 });
+
+test("start date is asked for a length of time, not for a fixed date", () => {
+  const asks = (quote) => byTag(buildAnalysis(llm([item("t", "timeline", quote)], "other"), quote), "timeline_start").length === 1;
+  for (const q of ["in 15 days", "launch in one month", "15 din mein chahiye", "in ten days"]) assert.ok(asks(q), q);
+  for (const q of ["by 14 February", "by Friday", "jaldi chahiye", "3 weeks from the day I pay the advance"]) assert.ok(!asks(q), q);
+});
+
+test("vague words the AI confirmed become unclear with a question", () => {
+  const first = (tag, quote) => buildAnalysis(llm([item("v", tag, quote)], "other"), quote).items[0];
+  for (const [tag, q] of [["design_style", "It should look professional"], ["design_style", "design ekdum mast hona chahiye"], ["discounts", "Add discounts"]]) {
+    assert.equal(first(tag, q).status, "unclear", q);
+    assert.ok(first(tag, q).question && first(tag, q).reason, q);
+    assert.equal(first(tag, q).needsReview, false, q);
+  }
+  for (const [tag, q] of [["design_style", "modern black theme"], ["discounts", "10% discount on first order"], ["discounts", "discount codes"], ["other", "professional"]]) {
+    assert.equal(first(tag, q).status, "confirmed", q);
+  }
+});

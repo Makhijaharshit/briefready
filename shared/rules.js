@@ -6,6 +6,10 @@ const decision = (tag, title, reason, question) => ({
   answer: null, origin: "rule",
 });
 
+// "15 days" or "one month" needs a start date. "by Friday" or "3 weeks from the advance" does not.
+const needsStart = (words) =>
+  /\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char)[\s-]*(days?|weeks?|months?|din|haft[ae]|mahin[ae])\b/i.test(words) && !/\b(from|after|baad)\b/i.test(words);
+
 const DECISIONS = {
   payment_gateway: decision("payment_gateway", "Payment gateway",
     "Checkout cannot be finalised until a gateway is chosen.",
@@ -54,7 +58,7 @@ export function applyRules(input) {
 
   // Any project type
   const timeline = stated("timeline");
-  if (timeline) link(ensureItem("timeline_start"), "impacts", timeline);
+  if (timeline && needsStart(timeline.evidence?.quote ?? `${timeline.title} ${timeline.description}`)) link(ensureItem("timeline_start"), "impacts", timeline);
   if (a.project.type !== "ecommerce") return a;
 
   // E-commerce only

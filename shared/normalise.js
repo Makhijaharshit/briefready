@@ -2,6 +2,28 @@ import { verifyQuote } from "./verifyQuote.js";
 import { applyRules } from "./rules.js";
 import { Analysis } from "./schema.js";
 
+// The AI sometimes marks "professional" or "Add discounts" as confirmed. If the quote has only vague and
+// filler words, we make the item unclear. One specific word ("black theme", "10% discount") leaves it alone.
+// shortcut: fixed word lists, extend them if real requests slip through.
+const FILLER = "a an the it its is be to of and in we i our my should must need want add have give make look looks looking feel like very really more some design style website site app store ekdum hona chahiye";
+const VAGUE = {
+  design_style: {
+    words: new Set(`${FILLER} premium modern professional classy world class nice good great best beautiful clean elegant stylish cool attractive mast`.split(" ")),
+    reason: "This describes a feeling, so two designers could build very different things.",
+    question: { text: "Can you share 2 or 3 websites whose look you like?", priority: "medium", reason: "It prevents design rework." },
+  },
+  discounts: {
+    words: new Set(`${FILLER} discount discounts offer offers`.split(" ")),
+    reason: "Discounts could mean coupon codes, sale prices or automatic offers.",
+    question: { text: "What kind of discounts do you need: coupon codes, sale prices or automatic offers?", priority: "medium", reason: "It changes checkout and admin work." },
+  },
+};
+const vagueRule = (tag, quote) => {
+  const rule = VAGUE[tag];
+  const words = quote?.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return rule && words.length && words.every((w) => rule.words.has(w)) ? rule : null;
+};
+
 // Validated LLM output + original text -> the Analysis the frontend uses.
 export function buildAnalysis(llm, original) {
   const ids = new Map(); // LLM key -> our id
@@ -18,14 +40,15 @@ export function buildAnalysis(llm, original) {
     if (!ids.has(raw.key)) ids.set(raw.key, id);
     const quote = raw.status === "missing" ? null : verifyQuote(raw.quote, original);
     const failed = raw.status !== "missing" && !quote;
+    const vague = raw.status === "confirmed" ? vagueRule(raw.tag, quote) : null;
     items.push({
       id, kind: raw.kind, title: raw.title.trim() || "Untitled", description: raw.description, tag: raw.tag,
-      status: failed ? "unclear" : raw.status,
+      status: failed || vague ? "unclear" : raw.status,
       evidence: quote ? { quote } : null,
       needsReview: failed,
       edited: false,
-      reason: failed ? "We could not find supporting words in the request. Please review." : raw.reason,
-      question: raw.question, answer: null, origin: "ai",
+      reason: failed ? "We could not find supporting words in the request. Please review." : raw.reason ?? vague?.reason ?? null,
+      question: raw.question ?? vague?.question ?? null, answer: null, origin: "ai",
     });
   });
 
