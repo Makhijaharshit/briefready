@@ -32,8 +32,9 @@ const DECISIONS = {
 export function applyRules(input) {
   const a = structuredClone(input);
   // A tag only counts if the client's words back it, or a user added it.
-  const stated = (tag) => a.items.find((i) => i.tag === tag && i.status !== "missing" && (i.evidence || i.origin === "user"));
-  const byTag = (tag) => a.items.find((i) => i.tag === tag);
+  const stated = (tag) => a.items.find((i) => i.tag === tag && i.status !== "missing" && !i.needsReview && (i.evidence || i.origin === "user"));
+  // Missing decisions may be reused, but an unverified claim must not become a rule dependency.
+  const byTag = (tag) => a.items.find((i) => i.tag === tag && i.status === "missing" && !i.needsReview);
   const ensureItem = (tag) => {
     const found = stated(tag) ?? byTag(tag);
     if (found) return found;

@@ -1,11 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { acceptedItems } from "../../../shared/brief.js";
 import { getImpact, getOpenBlockers, isResolved } from "../../../shared/graph.js";
 import AnswerForm from "../components/AnswerForm.jsx";
 import EffectRow from "../components/EffectRow.jsx";
-import ImpactGraph from "../components/ImpactGraph.jsx";
 import ScreenHeading from "../components/ScreenHeading.jsx";
 import StatusLabel, { notesOf, statusOf } from "../components/StatusLabel.jsx";
+
+const ImpactGraph = lazy(() => import("../components/ImpactGraph.jsx"));
 
 const parts = (n) => `${n} ${n === 1 ? "part" : "parts"} of this project`;
 
@@ -164,16 +165,18 @@ export default function ImpactTab({ state, dispatch }) {
           <p className="max-w-[70ch] text-base text-ink-soft">
             Solid line: written rule. Dashed line: AI-suggested or to be confirmed. An arrow means a change at the start may affect the end. “⊘ Blocks” is waiting on a decision, and “Conflicts” marks a contradiction.
           </p>
-          <ImpactGraph
-            key={resets}
-            nodes={data.nodes}
-            edges={data.edges}
-            selectedId={current?.id}
-            affected={affected}
-            upstream={upstream}
-            activeBlocks={data.activeBlocks}
-            onSelect={setSelectedId}
-          />
+          <Suspense fallback={<p role="status">Loading graph…</p>}>
+            <ImpactGraph
+              key={resets}
+              nodes={data.nodes}
+              edges={data.edges}
+              selectedId={current?.id}
+              affected={affected}
+              upstream={upstream}
+              activeBlocks={data.activeBlocks}
+              onSelect={setSelectedId}
+            />
+          </Suspense>
         </section>
       )}
     </>
