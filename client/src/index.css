@@ -1,64 +1,137 @@
 @import "tailwindcss";
 
-@theme {
-  --color-brand: #0f766e; /* actions and settled things */
-  --color-brand-dark: #115e59;
-  --font-quote: ui-serif, "Iowan Old Style", Georgia, serif; /* only for the client's own words */
+/* "static" keeps every token available to inline styles, which the graph needs. */
+@theme static {
+  /* Surfaces and ink */
+  --color-ground: #edf1f6;   /* page */
+  --color-paper: #ffffff;    /* the message, forms, the brief */
+  --color-ink: #14213d;      /* text and main buttons */
+  --color-ink-soft: #3b4963; /* supporting text */
+  --color-ink-mute: #4a5871; /* small notes; the lightest text allowed */
+  --color-rule: #d5dce8;     /* dividers only */
+  --color-edge: #76839d;     /* input and button outlines */
+  --color-focus: #2445d8;    /* keyboard focus only */
+
+  /* Status: one meaning each, never decoration */
+  --color-said: #cfddff;       /* confirmed: highlight */
+  --color-said-ink: #17318f;
+  --color-vague: #ffe07a;      /* unclear: highlight */
+  --color-vague-ink: #4f3b00;
+  --color-gap: #c4472a;        /* missing: dashed outline */
+  --color-gap-ink: #a63217;
+  --color-blocked: #fbe3dc;    /* blocked: fill */
+  --color-blocked-ink: #9a2c12;
+
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-quote: "Source Serif 4", Georgia, serif; /* only the client's own words */
+
+  --radius-mark: 4px;     /* highlighted phrase */
+  --radius-control: 10px; /* buttons, inputs, dashed boxes */
+  --radius-sheet: 16px;   /* large white areas */
 }
 
 @layer base {
   html {
-    background-color: #f3f6f6;
-    color: #0f172a;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-size: 16px;
   }
 
   body {
     margin: 0;
     min-height: 100vh;
+    font-size: 17px;
+    line-height: 1.5;
   }
 
   h1, h2, h3 {
     text-wrap: balance;
   }
 
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible,
-  summary:focus-visible {
-    outline: 2px solid var(--color-brand);
+  ::placeholder {
+    color: var(--color-ink-mute);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
 
   input[type="checkbox"] {
-    accent-color: var(--color-brand);
+    accent-color: var(--color-ink);
   }
 }
 
 @layer components {
+  /* One shared left and right edge for every screen. */
+  .page {
+    @apply mx-auto w-full max-w-[1232px] px-4 md:px-6;
+  }
+
+  .screen-title {
+    @apply text-[clamp(30px,3.4vw,44px)] leading-[1.1] font-bold tracking-[-0.025em] break-words;
+  }
+  .item-title {
+    @apply text-[28px] leading-[1.15] font-bold tracking-[-0.02em] break-words;
+  }
+  .section-title {
+    @apply text-[18px] leading-[1.4] font-semibold;
+  }
+  .note {
+    @apply text-[15px] leading-normal text-ink-mute;
+  }
+
   .btn,
   .btn-primary,
   .btn-quiet {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control text-base font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn {
-    @apply border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50;
+    @apply border border-edge bg-paper px-4 text-ink enabled:hover:border-ink enabled:active:bg-ground;
   }
   .btn-primary {
-    @apply bg-brand text-white hover:bg-brand-dark;
+    @apply bg-ink px-5 font-semibold text-paper enabled:hover:bg-ink-soft enabled:active:bg-ink-mute;
   }
   .btn-quiet {
-    @apply text-slate-700 hover:bg-slate-100 hover:text-slate-900;
+    @apply text-ink underline decoration-edge underline-offset-4 enabled:hover:decoration-ink enabled:active:text-ink-mute;
   }
+  a.btn-quiet {
+    @apply hover:decoration-ink active:text-ink-mute;
+  }
+
   .field {
-    @apply mt-1 block min-h-9 w-full rounded-md border border-slate-400 bg-white px-2.5 py-1.5 text-base font-normal text-slate-900 placeholder:text-slate-500 disabled:bg-slate-100 sm:text-sm pointer-coarse:min-h-11;
+    @apply block min-h-11 w-full rounded-control border border-edge bg-paper px-3.5 py-2 text-[17px] font-normal text-ink transition-colors duration-150 hover:border-ink disabled:opacity-60;
   }
-  .panel {
-    @apply rounded-lg border border-slate-200 bg-white;
+  .sheet {
+    @apply rounded-sheet bg-paper;
   }
-  .quote {
-    @apply font-quote text-base break-words text-slate-900;
+
+  /* A highlighted phrase. "clone" keeps each line's highlight tidy when the phrase wraps. */
+  .mark {
+    @apply rounded-mark px-1 py-[3px] text-ink;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .mark-confirmed { @apply bg-said; }
+  .mark-unclear { @apply bg-vague; }
+  .mark-missing { @apply outline-[1.5px] outline-gap outline-dashed; }
+  a.mark { @apply cursor-pointer transition-colors duration-150 hover:underline active:text-ink-soft; }
+  a.mark:focus-visible { outline: 3px solid var(--color-focus); }
+  a.mark[aria-current="true"] { box-shadow: 0 0 0 2px var(--color-ink); }
+
+  /* Shown on hover or keyboard focus. Touch screens have no hover, so there it is always visible. */
+  @media (hover: hover) {
+    .reveal { opacity: 0; }
+    .reveal:focus-visible,
+    section:hover .reveal,
+    .reveal[aria-expanded="true"] { opacity: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
