@@ -49,6 +49,33 @@ test("a gateway named by the client blocks nothing", () => {
   assert.equal(blockers(a).length, 0);
 });
 
+test("an unverified gateway is not reused as the checkout blocker", () => {
+  const a = buildAnalysis(llm([
+    item("p", "online_payment", "pay online"),
+    item("g", "payment_gateway", "Razorpay"),
+  ]), "Customers pay online");
+  const unverified = byTag(a, "payment_gateway").find((i) => i.needsReview);
+  const missing = byTag(a, "payment_gateway").find((i) => i.origin === "rule");
+  assert.ok(unverified);
+  assert.ok(missing);
+  assert.deepEqual(blockers(a).map((i) => i.id), [missing.id]);
+  assert.ok(!a.edges.some((e) => e.source === unverified.id && e.relationship === "blocks"));
+  assert.deepEqual(applyRules(a), a);
+});
+
+test("a verified gateway takes precedence over an unverified one", () => {
+  const a = buildAnalysis(llm([
+    item("p", "online_payment", "pay online"),
+    item("bad", "payment_gateway", "Razorpay"),
+    item("good", "payment_gateway", "Stripe"),
+  ]), "Customers pay online with Stripe");
+  const verified = byTag(a, "payment_gateway").find((i) => i.evidence?.quote === "Stripe");
+  const checkout = a.deliverables.find((d) => d.tag === "checkout_flow");
+  assert.ok(verified);
+  assert.ok(a.edges.some((e) => e.source === verified.id && e.target === checkout.id && e.relationship === "blocks"));
+  assert.equal(blockers(a).length, 0);
+});
+
 test("portfolio request gets no e-commerce items", () => {
   const a = buildAnalysis(llm([item("g", "other", "a gallery")], "other"), "Portfolio with a gallery");
   assert.equal(a.items.length, 1);
