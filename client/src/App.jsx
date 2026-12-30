@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getOpenQuestions } from "../../shared/brief.js";
 import { checkHealth } from "./api.js";
 import { ResultSteps } from "./components/AnalysisSteps.jsx";
+import Brand from "./components/Brand.jsx";
 import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import SlideTabs from "./components/SlideTabs.jsx";
 import { hasUserEdits, useAppState } from "./state.js";
@@ -28,19 +29,32 @@ export default function App() {
   const [confirmNew, setConfirmNew] = useState(false);
 
   useEffect(() => {
-    checkHealth().catch(() => setServerDown(true));
+    let active = true;
+    let down = false;
+    const check = () => checkHealth().then(
+      () => { down = false; if (active) setServerDown(false); },
+      () => { down = true; if (active) setServerDown(true); },
+    );
+    check();
+    const retry = window.setInterval(() => { if (down) check(); }, 15000);
     const onHashChange = () => {
       setHash(location.hash);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    return () => {
+      active = false;
+      window.clearInterval(retry);
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, []);
 
   const serverMessage = (
-    <p role="status" className="page text-base font-medium text-gap-ink not-empty:py-3">
-      {serverDown && "Cannot reach the server. New messages may fail."}
-    </p>
+    serverDown && (
+      <div role="status" className="border-b border-gap/25 bg-blocked px-4 py-3 text-sm font-medium text-blocked-ink">
+        <p className="page">Cannot reach the server. New messages may fail. Retrying automatically.</p>
+      </div>
+    )
   );
 
   if (!state.analysis || hash === "#home") {
@@ -53,6 +67,7 @@ export default function App() {
   }
 
   const { slug, Tab } = TABS.find((t) => `#${t.slug}` === hash) ?? TABS[0];
+  const next = TABS[TABS.findIndex((t) => t.slug === slug) + 1];
   const openCount = getOpenQuestions(state).length;
   const tabs = TABS.map((t) => (t.slug === "questions" && openCount > 0 ? { ...t, name: `Questions ${openCount}` } : t));
 
@@ -63,19 +78,30 @@ export default function App() {
 
   return (
     <>
-      <header className="bg-paper">
-        <div className="page flex min-h-16 flex-wrap items-center gap-x-4 max-md:pb-2 lg:gap-x-10">
-          <a href="#x-ray" className="flex min-h-11 items-center text-xl font-bold tracking-[-0.01em]">BriefReady</a>
+      <header className="workspace-header">
+        <div className="page flex min-h-18 flex-wrap items-center gap-x-4 max-md:pb-2 lg:gap-x-10">
+          <Brand href="#x-ray" />
           <div className="min-w-0 max-md:order-last max-md:basis-full md:flex-1">
             <SlideTabs tabs={tabs} active={slug} />
           </div>
-          <button type="button" onClick={newMessage} className="btn-quiet max-md:my-2 max-md:ml-auto">New message</button>
+          <button type="button" onClick={newMessage} className="btn max-md:my-2 max-md:ml-auto">New message</button>
         </div>
       </header>
       {serverMessage}
 
-      <main className="page space-y-8 pt-8 pb-14">
-        <Tab state={state} dispatch={dispatch} />
+      <main className="page workspace-content space-y-8 pt-8 pb-14 md:pt-10">
+        <div key={slug} className="screen-content space-y-8">
+          <Tab state={state} dispatch={dispatch} />
+        </div>
+        {next && (
+          <nav aria-label="Continue reviewing" className="next-step">
+            <div>
+              <p className="eyebrow">Next view</p>
+              <p className="font-semibold">{next.name}</p>
+            </div>
+            <a href={`#${next.slug}`} className="btn">Continue <span aria-hidden="true">→</span></a>
+          </nav>
+        )}
         <ResultSteps analysis={state.analysis} />
       </main>
 

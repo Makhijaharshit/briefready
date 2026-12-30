@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
-import { acceptedItems } from "../../../shared/brief.js";
+import { acceptedItems, getOpenQuestions } from "../../../shared/brief.js";
 import { getImpact, getOpenBlockers, isResolved } from "../../../shared/graph.js";
 import AnswerForm from "../components/AnswerForm.jsx";
 import EffectRow from "../components/EffectRow.jsx";
@@ -21,8 +21,9 @@ const BOX = {
 export default function ImpactTab({ state, dispatch }) {
   const { analysis, simulation, simulationAccepted } = state;
   const [showAll, setShowAll] = useState(false);
-  const [showGraph, setShowGraph] = useState(true);
+  const [showGraph, setShowGraph] = useState(() => !window.matchMedia("(max-width: 767px)").matches);
   const [resets, setResets] = useState(0);
+  const [savedDecision, setSavedDecision] = useState(null);
   const decisionRef = useRef(null);
 
   const data = useMemo(() => {
@@ -52,6 +53,7 @@ export default function ImpactTab({ state, dispatch }) {
 
   function pick(id) {
     setSelectedId(id);
+    setSavedDecision(null);
     // On phones the decision is below the list.
     if (window.matchMedia("(max-width: 1023px)").matches) decisionRef.current?.scrollIntoView({ block: "start" });
   }
@@ -75,7 +77,10 @@ export default function ImpactTab({ state, dispatch }) {
     if (targets && !isResolved(current)) {
       return `${targets} is blocked until ${current.tag === "payment_gateway" ? "the client picks a payment gateway" : `“${title}” is answered`}`;
     }
-    if (current.answer) return `${title} is settled${targets && `, so ${targets} can go ahead`}`;
+    if (current.answer) {
+      const ready = blockTargets.filter((target) => getOpenBlockers(data, target.id).length === 0);
+      return `${title} is settled${ready.length ? `, so ${ready.map((n) => n.title).join(" and ")} can go ahead` : ""}`;
+    }
     const blockers = getOpenBlockers(data, current.id);
     if (blockers.length > 0) return `${title} is blocked by ${blockers.map((b) => b.title).join(" and ")}`;
     if (affected.length === 0) return `${title} does not change any other part`;
@@ -83,10 +88,51 @@ export default function ImpactTab({ state, dispatch }) {
   }
 
   const upstream = new Set(data.edges.filter((e) => e.target === current?.id && e.relationship !== "conflicts_with").map((e) => e.source));
+  const openQuestions = getOpenQuestions(state).length;
+  const answeredQuestions = [...data.items, ...analysis.contradictions].filter((entry) => entry.question && entry.answer).length;
+  const totalQuestions = openQuestions + answeredQuestions;
+  const savedTargets = savedDecision && current?.id === savedDecision.id && current.answer
+    ? data.edges.filter((e) => e.source === current.id && e.relationship === "blocks")
+      .map((e) => data.nodes.find((n) => n.id === e.target)).filter(Boolean)
+    : [];
+  const unblocked = savedTargets.filter((target) => getOpenBlockers(data, target.id).length === 0);
+  const showSaved = Boolean(savedDecision && current?.id === savedDecision.id && current.answer);
+  const scopeCounts = ["confirmed", "unclear", "missing"].map((status) => ({
+    status,
+    count: analysis.items.filter((item) => statusOf(item) === status).length,
+  }));
 
   return (
     <>
       <ScreenHeading state={state}><span role="status">{heading()}</span></ScreenHeading>
+
+      <section aria-label="Review progress" className="sheet flex flex-wrap items-center justify-between gap-4 p-4 md:p-5">
+        <div className="min-w-0 flex-1 basis-52 space-y-2">
+          <p className="font-semibold">
+            {answeredQuestions} of {totalQuestions} questions answered
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Questions answered"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(totalQuestions, 1)}
+            aria-valuenow={answeredQuestions}
+            aria-valuetext={`${answeredQuestions} of ${totalQuestions} questions answered`}
+            className="h-2 w-full overflow-hidden rounded-full bg-ground"
+          >
+            <div className="h-full rounded-full bg-said-ink transition-[width] duration-300 motion-reduce:transition-none"
+              style={{ width: `${totalQuestions ? (answeredQuestions / totalQuestions) * 100 : 0}%` }} />
+          </div>
+          <p className="note">{openQuestions > 0 ? `${openQuestions} still open` : "No open questions. Review the draft before sharing."}</p>
+        </div>
+        <a className="btn" href={openQuestions > 0 ? "#questions" : "#brief"}>
+          {openQuestions > 0 ? "Review questions" : "Review brief"}
+        </a>
+        <div className="flex basis-full flex-wrap items-center gap-2 border-t border-rule pt-3" aria-label="Scope at a glance">
+          <span className="note mr-1">Scope at a glance</span>
+          {scopeCounts.map(({ status, count }) => <StatusLabel key={status} status={status} count={count} />)}
+        </div>
+      </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
         {data.decisions.length > 0 && (
@@ -123,8 +169,19 @@ export default function ImpactTab({ state, dispatch }) {
                 </div>
                 <h2 className="item-title">{current.title}</h2>
                 {current.question
-                  ? <AnswerForm key={current.id} entry={current} state={state} dispatch={dispatch} />
+                  ? <AnswerForm key={current.id} entry={current} state={state} dispatch={dispatch}
+                      onSave={() => setSavedDecision({ id: current.id })} />
                   : current.description && <p className="break-words text-ink-soft">{current.description}</p>}
+                <div role="status" aria-live="polite" className={showSaved ? "rounded-control bg-said p-3 text-said-ink" : undefined}>
+                  {showSaved && (
+                    <p>
+                      Answer saved.
+                      {unblocked.length > 0 && ` ${unblocked.map((n) => n.title).join(" and ")} unblocked.`}
+                      {savedTargets.length > unblocked.length && " Other blockers remain."}
+                      {" "}The brief has been updated.
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-4">
@@ -174,7 +231,7 @@ export default function ImpactTab({ state, dispatch }) {
               affected={affected}
               upstream={upstream}
               activeBlocks={data.activeBlocks}
-              onSelect={setSelectedId}
+              onSelect={pick}
             />
           </Suspense>
         </section>

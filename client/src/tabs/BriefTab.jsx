@@ -16,7 +16,7 @@ export default function BriefTab({ state, dispatch }) {
       </ScreenHeading>
 
       <div className="grid items-start gap-x-10 gap-y-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="sticky top-0 z-10 bg-ground py-3 lg:top-4 lg:py-0">
+        <aside className="brief-sidebar sticky z-10 rounded-sheet bg-ground py-3 lg:py-4">
           <CopyButton label="Copy brief" text={briefToText(sections)} />
           <nav aria-label="Brief sections" className="mt-5 hidden lg:block">
             {sections.map(({ id, title }) => (
@@ -77,7 +77,7 @@ function BriefSection({ section, state, dispatch, editing, setEditing }) {
             Reset to latest
           </button>
         )}
-        <button ref={editButton} type="button" aria-label={`${editing ? "Finish editing" : "Edit"} ${title}`} aria-expanded={editing} className="btn-quiet reveal" onClick={() => setEditing(!editing)}>
+        <button ref={editButton} type="button" aria-label={`${editing ? "Finish editing" : "Edit"} ${title}`} aria-expanded={editing} className="btn-quiet" onClick={() => setEditing(!editing)}>
           {editing ? "Done" : "Edit"}
         </button>
       </div>

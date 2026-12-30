@@ -102,7 +102,7 @@ export default function XRayTab({ state, dispatch }) {
           // Below 1024 px this is a panel at the bottom of the screen, open only after a tap.
           <aside
             aria-label="Selected item"
-            className={`sheet space-y-5 p-5 md:p-7 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-[60vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:shadow-[0_-4px_24px_rgb(20_33_61/0.2)] ${picked ? "" : "max-lg:hidden"}`}
+            className={`detail-panel sheet space-y-5 p-5 md:p-7 lg:sticky lg:overflow-y-auto max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:max-h-[60vh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:shadow-[0_-4px_24px_rgb(20_33_61/0.2)] ${picked ? "" : "max-lg:hidden"}`}
           >
             <ItemDetails key={selected.id} entry={selected} state={state} dispatch={dispatch} onClose={() => select(null)} />
           </aside>

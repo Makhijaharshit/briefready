@@ -31,15 +31,20 @@ export default function SimulatorTab({ state, dispatch }) {
   return (
     <>
       <ScreenHeading state={state}>What would coupon codes add?</ScreenHeading>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="sheet flex flex-wrap items-center justify-between gap-x-5 gap-y-3 p-5 md:p-6">
+        <div className="min-w-0 flex-1 basis-64 space-y-1">
+          <p className="eyebrow">Scope preview</p>
+          <p role="status" className="text-ink-soft">
+            {simulationAccepted
+              ? "Added to the draft as proposed scope. Review its questions before sharing."
+              : "This is a preview. Your project has not changed."}
+          </p>
+        </div>
         <button type="button" onClick={toggle} className="btn-primary">{simulationAccepted ? "Remove from draft" : "Add to draft"}</button>
-        <p role="status" className="text-ink-soft">
-          {simulationAccepted
-            ? "Added. These items are in the brief under Proposed additions, and their questions are in Questions."
-            : "This is a preview. Your project has not changed."}
-        </p>
       </div>
-      <BeforeAfter rows={rows} withLabel="With coupon codes" />
+      <section aria-label="Coupon code comparison" className="sheet p-5 md:p-7">
+        <BeforeAfter rows={rows} withLabel="With coupon codes" />
+      </section>
       <p className="text-base text-ink-soft">Automatic discounts and campaigns are not supported yet.</p>
     </>
   );
