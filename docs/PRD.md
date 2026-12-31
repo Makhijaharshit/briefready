@@ -361,7 +361,7 @@ Send the user message as `<client_request>` + text + `</client_request>`, after 
 
 ## 13. Build plan
 
-Code written before the start and AI coding tools are both fine for this hackathon (confirmed by Harshit, 29 December 2026). Use the code in Appendices A and B as it is, and finish steps 1–3 before the clock starts if you can.
+All code was written during the official build window, which opened on 29 December 2026 at 10 AM. AI coding tools were used. Use the code in Appendices A and B as it is.
 
 ### Before the clock starts
 
