@@ -121,10 +121,6 @@
   .brand {
     @apply inline-flex min-h-11 shrink-0 items-center gap-2.5 text-xl font-bold tracking-[-0.035em] text-ink;
   }
-  .brand-mark {
-    @apply flex size-9 items-center justify-center rounded-[11px] bg-accent text-paper;
-    box-shadow: 0 3px 8px rgb(20 33 61 / 0.14);
-  }
   .tab-nav {
     @apply flex min-w-0 items-center gap-1 overflow-x-auto py-2 [scrollbar-width:none];
   }
