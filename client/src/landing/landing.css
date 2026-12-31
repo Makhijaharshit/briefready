@@ -1,0 +1,25 @@
+/* The line under the current card's name. When it is full, LandingPage.jsx shows the next card. */
+@keyframes card-wait {
+  from { transform: scaleX(0); }
+}
+.card-wait {
+  animation: card-wait 4.5s linear;
+  transform-origin: left;
+}
+
+/* Each card is written in its finished state. These only play on the open card, so with
+   reduced motion, or on a hidden card, everything simply rests finished. --at is the start time. */
+@keyframes appear {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes leave {
+  from { opacity: 1; }
+}
+@keyframes mark-in {
+  from { background-color: transparent; }
+}
+.leave { opacity: 0; }
+.card[data-open] .appear { animation: appear 450ms ease-out var(--at, 0ms) backwards; }
+.card[data-open] .leave { animation: leave 300ms ease-out var(--at, 0ms) backwards; }
+.card[data-open] .mark-confirmed { animation: mark-in 400ms ease-out 500ms backwards; }
+.card[data-open] .mark-unclear { animation: mark-in 400ms ease-out 1200ms backwards; }

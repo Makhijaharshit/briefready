@@ -5,6 +5,8 @@ import { ResultSteps } from "./components/AnalysisSteps.jsx";
 import Brand from "./components/Brand.jsx";
 import ConfirmDialog from "./components/ConfirmDialog.jsx";
 import SlideTabs from "./components/SlideTabs.jsx";
+import LandingPage from "./LandingPage.jsx";
+import sample from "./sample.json";
 import { hasUserEdits, useAppState } from "./state.js";
 import InputScreen from "./tabs/InputScreen.jsx";
 import XRayTab from "./tabs/XRayTab.jsx";
@@ -56,6 +58,22 @@ export default function App() {
       </div>
     )
   );
+
+  // Only a new visitor sees the landing page. With a saved result, the plain URL opens that result.
+  if (!state.analysis && !hash) {
+    return (
+      <>
+        {serverMessage}
+        <LandingPage
+          onAnalyse={() => { location.hash = "home"; }}
+          onViewSample={() => {
+            dispatch({ type: "LOAD_ANALYSIS", ...sample, isSample: true });
+            location.hash = "x-ray";
+          }}
+        />
+      </>
+    );
+  }
 
   if (!state.analysis || hash === "#home") {
     return (
