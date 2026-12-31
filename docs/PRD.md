@@ -5,9 +5,7 @@
 **Target:** 24-hour hackathon MVP
 **Status:** Build-ready. Replaces v1. Updated 29 December 2026.
 
-**How to use this file:** put it in the repo as `docs/PRD.md`. Section 11 has the tech stack. Section 13 says who builds what, who waits for whom, and which prompts to paste into your coding agent. Appendix C lists every issue found in v1 and how it was fixed.
-
-**If you are a coding agent:** follow `AGENTS.md` in the repo root. Ask which team member you are working for, then stay inside that person's files (section 13). Build only the step you are asked for. Use the field names in Appendix A exactly. If this document does not answer a question, ask; do not invent features.
+**How to use this file:** put it in the repo as `docs/PRD.md`. Section 11 has the tech stack. Section 13 says who builds what and who waits for whom. Appendix C lists every issue found in v1 and how it was fixed.
 
 ---
 
@@ -227,8 +225,6 @@ Install these exact versions. They were installed and built together on Node 22 
 ```text
 briefready/
   package.json        npm workspaces: client, server
-  AGENTS.md           rules every coding agent reads
-  CLAUDE.md           one line: @AGENTS.md
   docs/PRD.md
   shared/             pure functions, no React or Express
     schema.js  verifyQuote.js  rules.js  graph.js  normalise.js  brief.js
@@ -361,7 +357,7 @@ Send the user message as `<client_request>` + text + `</client_request>`, after 
 
 ## 13. Build plan
 
-All code was written during the official build window, which opened on 29 December 2026 at 10 AM. AI coding tools were used. Use the code in Appendices A and B as it is.
+All code was written during the official build window, which opened on 29 December 2026 at 10 AM. Use the code in Appendices A and B as it is.
 
 ### Before the clock starts
 
@@ -484,29 +480,11 @@ If a simulation has been accepted, an answer to a simulated item is stored in `s
 
 Stay in your own files. Only Harshit runs `npm install <package>`, so `package-lock.json` does not conflict. Keep `main` deployable. Record who did what in `docs/CONTRIBUTIONS.md` as you go.
 
-### Using coding agents together
+### Build steps
 
-Everyone can use a different agent, because they all follow the same file:
-
-| Agent | Reads |
-|---|---|
-| Antigravity | `AGENTS.md` in the repo root |
-| Claude Code | `CLAUDE.md`, which contains one line, `@AGENTS.md` |
-| Any other | If it does not pick up `AGENTS.md` by itself, tell it: "Read AGENTS.md first" |
-
-- Start a fresh session for each step. Long sessions drift from the PRD.
-- Ask for a short plan before code, and check that it only touches your files.
-- Before committing, run `git diff --stat`. If a file you do not own is listed, undo that change.
-- Never paste an API key into an agent chat. Put it in `.env` yourself.
-- If an agent fails at the same bug twice, stop. Start a new session with the exact error and the one relevant file.
-
-### Prompts for your coding agent
-
-Start each session with this, using your own name: *"Read AGENTS.md and docs/PRD.md. I am Moksh. Do only the step below and edit only my files. Show me a short plan first. When finished, tell me how to check it."* Read each change before accepting it: judges may ask any of you how your part works.
-
-| Step | Owner | Needs | Prompt | Check |
+| Step | Owner | Needs | Task | Check |
 |---|---|---|---|---|
-| 1 | Harshit | Nothing | Create the repo structure from section 11 with npm workspaces and the exact package versions listed. Express serves `client/dist` and `GET /api/health`. Vite proxies `/api`. Add Tailwind, `.gitignore`, `.env.example`, `CLAUDE.md` containing `@AGENTS.md`, and the scripts `dev`, `build`, `start`, `test`. Create `App.jsx` with five tabs, and an empty placeholder for every tab file named in section 13, each accepting `{ state, dispatch }`. | `npm run dev` shows five empty tabs and the health check result |
+| 1 | Harshit | Nothing | Create the repo structure from section 11 with npm workspaces and the exact package versions listed. Express serves `client/dist` and `GET /api/health`. Vite proxies `/api`. Add Tailwind, `.gitignore`, `.env.example`, and the scripts `dev`, `build`, `start`, `test`. Create `App.jsx` with five tabs, and an empty placeholder for every tab file named in section 13, each accepting `{ state, dispatch }`. | `npm run dev` shows five empty tabs and the health check result |
 | 2 | Harshit | 1 | Prepare the app to run as one Node web service: build command, start command, `PORT` from the environment. | The public URL loads |
 | 3 | Moksh | 1 | Create the `shared/` files from Appendices A and B exactly as written. Write `node:test` tests for each check in section 14 marked "Automatic". | `npm test` passes |
 | 4 | Aneesh | 3, API key | Create `server/prompt.js` from section 12, and `scripts/run-samples.js`, which runs each request in `test/samples` through the LLM and `buildAnalysis`, then prints status, tag, title and quote for each item. | Main sample matches the table in section 3 |

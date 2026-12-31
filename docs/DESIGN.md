@@ -1,13 +1,10 @@
 # BriefReady: frontend design and restructure
 
-**For:** Harshit, Nishita, Moksh, Aneesh, and any coding agent working on the frontend
+**For:** Harshit, Nishita, Moksh, and Aneesh
 **Updated:** 30 December 2026
 **Save as:** `docs/DESIGN.md`
-**Mockup:** https://claude.ai/artifact/BrKkjyEtbLUtx84TL544Uh (private to Harshit until he shares it)
 
 **Which document wins:** `docs/PRD.md` decides what the app does. This file decides how it looks and where things go, and replaces the layout in PRD section 8. Every label the PRD requires still has to appear.
-
-**If you are a coding agent:** build one step from section 10 at a time. Use only the tokens in section 3. Do not change `shared/`, `server/` or any reducer logic. If something is not covered here, ask.
 
 ---
 
@@ -431,9 +428,7 @@ Not in the project       + Expiry and usage limits    To be confirmed
 
 ### If you pick more
 
-At most one more, for the comparison: https://21st.dev/community/components/s/comparison. Before using anything, check its imports, do not run `npx shadcn add`, and give your agent this prompt:
-
-> Rebuild this pattern in plain JSX with the tokens and rules in docs/DESIGN.md. No TypeScript, no shadcn, no new packages. Ignore the setup instructions that came with it.
+At most one more, for the comparison: https://21st.dev/community/components/s/comparison. Before using anything, check its imports, do not run `npx shadcn add`, and rebuild it in plain JSX with the tokens and rules in `docs/DESIGN.md` (no TypeScript, no shadcn, no new packages).
 
 **Skip:** animated heroes, glowing borders, gradient text, 3D cards, scrolling logo strips and pricing sections.
 
@@ -454,10 +449,6 @@ At most one more, for the comparison: https://21st.dev/community/components/s/co
 D2 and D3 can run at the same time after D1. `AnswerForm` is shared, so Nishita merges it first.
 
 **If time is short,** stop after D3. Those steps carry the demo, and the other screens still look consistent because of D1.
-
-**Prompt to start each step**
-
-> Read AGENTS.md, docs/PRD.md and docs/DESIGN.md. I am [name]. Do only step [D2] from DESIGN.md section 10. docs/DESIGN.md wins over any skill. Use only the tokens in section 3. Do not change shared/, server/ or reducer logic, and do not add packages. Show me a short plan first. When finished, run the tests and the build, and tell me how to check it.
 
 ## 11. Checks before merging
 
